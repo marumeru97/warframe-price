@@ -78,7 +78,7 @@ td:first-child{padding-left:12px}tr:hover td{background:#ffffff08}
 <div id="t-rep" hidden>
 <section><h2>어디 평판을 쓸까</h2><div class="sub">평판 1,000을 써서 얻는 플래티넘입니다. 0랭 거래가 기준, 거래할 수 있는 것만.</div>
 <div id="towns" class="chips"></div><div id="factions" class="chips"></div>
-<select id="repsort"><option value="eff">평판 효율 순</option><option value="vol">잘 팔리는 순</option><option value="price">비싼 순</option></select> <select id="repkind"><option value="">아케인+모드</option><option value="a">아케인만</option><option value="m">모드만</option></select></section>
+<select id="repsort"><option value="eff">평판 효율 순</option><option value="vol">잘 팔리는 순</option><option value="price">비싼 순</option></select> <select id="repkind"><option value="">아케인+모드</option><option value="a">아케인만</option><option value="m">모드만</option></select> <label><input type="checkbox" id="repsold" checked> 잘 안 팔리는 것 빼기 (7일 14개 미만)</label></section>
 <section><h2>추천 순위</h2><div class="bars" id="repbars"></div><table id="replist"></table><button id="repbtn">더 보기</button></section>
 </div>
 <div id="t-arc" hidden>
@@ -415,7 +415,7 @@ function drawRep(){
   const by=new Map();
   for(const s of inTown){if(faction&&s.n!==faction)continue;
     for(const [n,cost,lv,kind] of s.i){const x=price.get(n),kd=$('repkind').value;
-      if(!x||!x.p0||(kd&&kd!==kind))continue;
+      if(!x||!x.p0||(kd&&kd!==kind)||($('repsold').checked&&(x.v0||0)<14))continue;
       const o=by.get(n+cost);if(o){o.where.push(s.n);continue;}
       by.set(n+cost,{name:x.n,cost,lv,where:[s.n],p:x.p0,vol:x.v0||0,x,eff:x.p0/cost*1000});}}
   const key=$('repsort').value, rows=[...by.values()].sort((a,b)=>b[key==='price'?'p':key]-a[key==='price'?'p':key]||b.eff-a.eff);
@@ -424,7 +424,7 @@ function drawRep(){
   table('replist',['이름','조직','필요 등급','평판','플','1,000당','7일 판매'],rows.slice(0,replimit).map(r=>tr([esc(r.name),esc(r.where[0])+(r.where.length>1?' 외 '+(r.where.length-1):''),r.lv,r.cost.toLocaleString(),r.p,r.eff.toFixed(2),r.vol+(r.vol>=70?' 🔥':'')],r.vol>=14?'ok':'')));
   $('repbtn').hidden=rows.length<=replimit;
 }
-$('repsort').onchange=$('repkind').onchange=drawRep;
+$('repsort').onchange=$('repkind').onchange=$('repsold').onchange=drawRep;
 $('repbtn').onclick=()=>{replimit+=30;drawRep();};
 const show=t=>{if(t==='rep')drawRep();for(const b of document.querySelectorAll('nav button')){b.classList.toggle('on',b.dataset.t===t);$('t-'+b.dataset.t).hidden=b.dataset.t!==t;}};
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>show(b.dataset.t);
