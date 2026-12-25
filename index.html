@@ -131,7 +131,7 @@ caption.ok{background:#103322;color:#6fe0a4;border-left:4px solid #3ecf8e}
 <nav><button data-t="part">프라임 부품</button> <button data-t="arc">아케인</button> <button data-t="mod">모드</button> <button data-t="rep">평판</button></nav>
 <div id="t-part">
 <div class="tiles res"><div class="tile"><span>담을 수 있는 두캇</span><b id="k1">0</b><span id="k1s"></span><div class="meter"><i id="k1m"></i></div></div>
-<div class="tile"><span>여분을 팔면</span><b id="k2">0</b><span>플래티넘 (현재 가격 기준)</span></div>
+<div class="tile"><span>유저에게 팔면</span><b id="k2">0</b><span>플래티넘 (현재 가격 기준)</span></div>
 <div class="tile"><span>내 부품</span><b id="k3">0</b><span id="k3s"></span></div></div>
 <section id="drop"><h2>부품 읽기</h2>
 <button id="scan" class="main">▶ 화면 스캔 시작</button>
@@ -142,25 +142,25 @@ caption.ok{background:#103322;color:#6fe0a4;border-left:4px solid #3ecf8e}
 <div id="status"></div><table id="found"></table><table id="pdone"></table>
 <button id="apply" class="main" hidden>내 목록에 반영</button></section>
 <div class="empty" id="guide">부품을 읽거나 아래 <b>내 부품</b>에서 추가하면 추천이 나옵니다.</div>
-<section class="res"><h2>지금 담을 부품</h2><div class="big" id="sum"></div><table id="pick"></table></section>
-<section class="res"><h2>플래티넘으로 팔 여분</h2><div class="sub">종합점수 높은 순입니다(가격 40% · 판매량 35% · 시기 25%). '지금 팔까'는 최근 7일 거래가가 90일 거래가보다 10% 이상 높으면 지금 팔기, 10% 이상 낮으면 기다리기입니다(차이가 3플 미만이면 평소 가격). 앞으로 오를지를 맞히는 것은 아니니 참고만 하세요.</div><div class="bars" id="platbars"></div><table id="plat"></table></section>
+<section class="res"><h2>두캇으로 바꿀 것</h2><div class="sub">게임의 두캇 키오스크에 넣을 부품입니다.</div><div class="big" id="sum"></div><table id="pick"></table></section>
+<section class="res"><h2>유저에게 팔 것</h2><div class="sub">마켓에 올려 플래티넘을 받을 여분입니다. 판매량은 최근 7일 기준으로 아주 많음(140개 이상) · 많음(70 이상) · 보통(14 이상) · 적음(1 이상)입니다. 종합점수 높은 순입니다(가격 40% · 판매량 35% · 시기 25%). '지금 팔까'는 최근 7일 거래가가 90일 거래가보다 10% 이상 높으면 지금 팔기, 10% 이상 낮으면 기다리기입니다(차이가 3플 미만이면 평소 가격). 앞으로 오를지를 맞히는 것은 아니니 참고만 하세요.</div><div class="bars" id="platbars"></div><table id="plat"></table></section>
 <section><h2>내 부품</h2>
 <input id="q" list="names" placeholder="부품 이름 검색" size="28"><datalist id="names"></datalist> <button id="add">추가</button>
-<label><input type="checkbox" id="duponly"> 중복만</label> <button id="copy">엑셀에 붙여넣게 복사</button>
+<select id="invf"><option value="">전체</option><option value="플래티넘">유저에게 팔기</option><option value="두캇">두캇으로 바꾸기</option><option value="보관">남겨두기</option><option value="가격확인">가격 확인 필요</option></select> <select id="invsort"><option value="verdict">할 일 순</option><option value="price">비싼 순</option><option value="qty">많이 가진 순</option><option value="name">이름 순</option></select> <label><input type="checkbox" id="duponly"> 중복만</label> <button id="copy">엑셀에 붙여넣게 복사</button>
 <table id="inv"></table><button id="clear">내 부품 모두 지우기</button></section>
 <section data-closed><h2>세트 가격 전체</h2><input id="setq" placeholder="세트 검색" size="20"><div class="bars" id="setbars"></div><table id="sets"></table></section>
 <section data-closed><h2>설정</h2>
 <label>살 모드 수 <input type="number" id="mods" value="2" min="0"></label>
 <label>모드 1개 두캇 <input type="number" id="cost" value="375" min="0"></label>
 <label>지금 가진 두캇 <input type="number" id="have" value="66" min="0"></label>
-<label>남길 수량 <input type="number" id="keep" value="1" min="0"></label>
+<label>남길 세트 수 (2개 필요한 부품은 2배) <input type="number" id="keep" value="1" min="0"></label>
 <label>기준(1플당 두캇) <input type="number" id="th" value="10" min="1"></label><div class="sub">수량과 가격은 이 브라우저에만 저장됩니다.</div></section>
 </div>
 <div id="t-rep" hidden>
 <div class="tiles" id="reptiles"></div>
-<section><h2>어디 평판을 쓸까</h2><div class="sub">평판 1,000을 써서 얻는 플래티넘입니다. 0랭 거래가 기준, 거래할 수 있는 것만. 종합 추천은 평판 효율 45% · 판매량 35% · 가격 20%로 매긴 점수입니다(◎ 상위 25% ○ 상위 50% △ 하위 50% ✕ 하위 25%).</div>
+<section><h2>어디 평판을 쓸까</h2><div class="sub">평판 1,000을 써서 얻는 플래티넘입니다. 0랭 거래가 기준, 거래할 수 있는 것만. 판매량은 최근 7일 기준으로 아주 많음(140개 이상) · 많음(70 이상) · 보통(14 이상) · 적음(1 이상)입니다. 종합 추천은 평판 효율 45% · 판매량 35% · 가격 20%로 매긴 점수입니다(◎ 상위 25% ○ 상위 50% △ 하위 50% ✕ 하위 25%).</div>
 <div id="towns" class="chips"></div><div id="factions" class="chips"></div>
-<select id="repsort"><option value="best">종합 추천</option><option value="eff">평판 효율 순</option><option value="vol">잘 팔리는 순</option><option value="price">비싼 순</option></select> <select id="repkind"><option value="">아케인+모드</option><option value="a">아케인만</option><option value="m">모드만</option></select> <label><input type="checkbox" id="repsold" checked> 잘 안 팔리는 것 빼기 (7일 14개 미만)</label></section>
+<select id="repsort"><option value="best">종합 추천</option><option value="eff">평판 효율 순</option><option value="vol">잘 팔리는 순</option><option value="price">비싼 순</option></select> <select id="repkind"><option value="">아케인+모드</option><option value="a">아케인만</option><option value="m">모드만</option></select> <label><input type="checkbox" id="repsold" checked> 판매 적음·없음 빼기</label></section>
 <section><h2>추천 순위</h2><div class="bars" id="repbars"></div><table id="replist"></table><button id="repbtn">더 보기</button></section>
 </div>
 <div id="t-arc" hidden>
@@ -169,7 +169,7 @@ caption.ok{background:#103322;color:#6fe0a4;border-left:4px solid #3ecf8e}
 <button id="ascan" class="main">▶ 아케인 화면 스캔 시작</button>
 <details><summary>스캔이 안 되면: 캡처 붙여넣기</summary><div class="sub">Win+Shift+S로 캡처한 뒤 Ctrl+V, 또는 그림 파일 고르기</div><input type="file" id="afile" accept="image/*" multiple></details>
 <div id="astatus"></div><table id="afound"></table><button id="aapply" class="main" hidden>확인한 것 반영</button><datalist id="anames"></datalist><table id="aread"></table><button type="button" id="aclear" hidden>읽은 기록 지우기</button></section>
-<section><h2>아케인 목록</h2><div class="sub">종합 추천 = 0랭 가격 40% · 판매량 35% · 시기 25%. '지금 팔까'는 최근 7일과 90일 거래가 비교이며 참고용입니다.</div><div class="tool"><input id="arcq" placeholder="이름 검색" size="20"> <select id="arcf"><option value="">전체</option><option value="dup">중복만 (2개 이상)</option><option value="none">없는 것만</option></select> <select id="arcsort"><option value="best">종합 추천</option><option value="money">돈 되는 순 (가격×판매량)</option><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select></div><div class="bars" id="arcbars"></div><table id="arclist"></table><div class="sub" id="arcmore"></div><button id="arcbtn">더 보기</button></section>
+<section><h2>아케인 목록</h2><div class="sub">종합 추천 = 0랭 가격 40% · 판매량 35% · 시기 25%. '지금 팔까'는 최근 7일과 90일 거래가 비교이며 참고용입니다. 판매량은 최근 7일 기준으로 아주 많음(140개 이상) · 많음(70 이상) · 보통(14 이상) · 적음(1 이상)입니다.</div><div class="tool"><input id="arcq" placeholder="이름 검색" size="20"> <select id="arcf"><option value="">전체</option><option value="dup">중복만 (2개 이상)</option><option value="none">없는 것만</option></select> <select id="arcsort"><option value="best">종합 추천</option><option value="money">돈 되는 순 (가격×판매량)</option><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select></div><div class="bars" id="arcbars"></div><table id="arclist"></table><div class="sub" id="arcmore"></div><button id="arcbtn">더 보기</button></section>
 <section><h2>팔 아케인 추천</h2><div class="sub">보유 칸에 <b>0랭 낱장 개수</b>를 넣으세요(풀랭 1개 = 5랭 기준 21개). 2세트 이상 가진 것만 추천하고 1세트는 남깁니다.</div><table id="arcrec"></table></section>
 <section><h2>보스퍼 뽑기 순위</h2><div class="sub">지금 시세로 계산한 <b>평균값</b>입니다. 한두 번 뽑으면 크게 다를 수 있고, 묶음마다 크레딧 5만이 듭니다.</div><div class="bars" id="packbars"></div><table id="packs"></table></section>
 </div>
@@ -179,7 +179,7 @@ caption.ok{background:#103322;color:#6fe0a4;border-left:4px solid #3ecf8e}
 <button id="mscan" class="main">▶ 모드 화면 스캔 시작</button>
 <details><summary>스캔이 안 되면: 캡처 붙여넣기</summary><div class="sub">Win+Shift+S로 캡처한 뒤 Ctrl+V, 또는 그림 파일 고르기</div><input type="file" id="mfile" accept="image/*" multiple></details>
 <div id="mstatus"></div><table id="mfound"></table><button id="mapply" class="main" hidden>확인한 것 반영</button><datalist id="mnames"></datalist><table id="mread"></table><button type="button" id="mclear" hidden>읽은 기록 지우기</button></section>
-<section><h2>모드 목록</h2><div class="sub">종합 추천 = 0랭 가격 40% · 판매량 35% · 시기 25%. '지금 팔까'는 최근 7일과 90일 거래가 비교이며 참고용입니다.</div><div class="tool"><input id="modq" placeholder="이름 검색" size="20"> <select id="modf"><option value="">전체</option><option value="dup">중복만 (2개 이상)</option><option value="none">없는 것만</option></select> <select id="modsort"><option value="best">종합 추천</option><option value="money">돈 되는 순 (가격×판매량)</option><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select></div><div class="bars" id="modbars"></div><table id="modlist"></table><div class="sub" id="modmore"></div><button id="modbtn">더 보기</button></section>
+<section><h2>모드 목록</h2><div class="sub">종합 추천 = 0랭 가격 40% · 판매량 35% · 시기 25%. '지금 팔까'는 최근 7일과 90일 거래가 비교이며 참고용입니다. 판매량은 최근 7일 기준으로 아주 많음(140개 이상) · 많음(70 이상) · 보통(14 이상) · 적음(1 이상)입니다.</div><div class="tool"><input id="modq" placeholder="이름 검색" size="20"> <select id="modf"><option value="">전체</option><option value="dup">중복만 (2개 이상)</option><option value="none">없는 것만</option></select> <select id="modsort"><option value="best">종합 추천</option><option value="money">돈 되는 순 (가격×판매량)</option><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select></div><div class="bars" id="modbars"></div><table id="modlist"></table><div class="sub" id="modmore"></div><button id="modbtn">더 보기</button></section>
 <section><h2>중복 모드</h2><div class="sub">여분 칸에 팔 수 있는 <b>0랭 개수</b>를 넣으세요. 풀랭 가격은 강화 비용(엔도·크레딧)을 빼지 않은 값입니다.</div><table id="modrec"></table></section>
 </div>
 </main>
@@ -402,10 +402,18 @@ const load=(k)=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=id=>Math.max(0,+$(id).value||0);
+// 1세트에 2개 필요한 부품 (나머지는 1개). 게임 자료에서 뽑음
+const QTY={"관도 프라임 블레이드":2,"군센 프라임 핸들":2,"군센 프라임 블레이드":2,"글레이브 프라임 블레이드":2,"나미 스카일라 프라임 핸들":2,"나미 스카일라 프라임 블레이드":2,"닌콘디 프라임 핸들":2,"듀얼 조런 프라임 핸들":2,"듀얼 조런 프라임 블레이드":2,"듀얼 카마스 프라임 핸들":2,"듀얼 카마스 프라임 블레이드":2,"듀얼 케레스 프라임 핸들":2,"듀얼 케레스 프라임 블레이드":2,"벤카 프라임 건틀렛":2,"벤카 프라임 블레이드":2,"보 프라임 오너먼트":2,"스피라 프라임 블레이드":2,"스피라 프라임 파우치":2,"아카리우스 프라임 배럴":2,"아카리우스 프라임 리시버":2,"아크볼토 프라임 배럴":2,"아크볼토 프라임 리시버":2,"아크소마티 프라임 배럴":2,"아크소마티 프라임 리시버":2,"아크스틸레토 프라임 배럴":2,"아크스틸레토 프라임 리시버":2,"아크자가라 프라임 배럴":2,"아크자가라 프라임 리시버":2,"아퓨리스 프라임 배럴":2,"아퓨리스 프라임 리시버":2,"앤카이로스 프라임 블레이드":2,"앤카이로스 프라임 건틀렛":2,"오르도스 프라임 블레이드":2,"오키나 프라임 핸들":2,"오키나 프라임 블레이드":2,"케스트렐 프라임 블레이드":2,"코가케 프라임 건틀렛":2,"코가케 프라임 부츠":2,"콰서스 프라임 핸들":2,"콰서스 프라임 블레이드":2,"크로넨 프라임 핸들":2,"크로넨 프라임 블레이드":2,"텟코 프라임 블레이드":2,"텟코 프라임 건틀렛":2,"티페도 프라임 오너먼트":2,"팽 프라임 핸들":2,"팽 프라임 블레이드":2,"히코우 프라임 스타즈":2,"히코우 프라임 파우치":2}, per=n=>QTY[n]||1;
+// 판정 이름 (안에서는 짧은 이름, 화면에는 할 일로 보여 줌)
+const VL={'두캇':'두캇으로 바꾸기','플래티넘':'유저에게 팔기','보관':'남겨두기','가격확인':'가격 확인 필요'};
+// 7일 판매량을 말로: 하루 평균 20개↑ 아주 많음, 10개↑ 많음, 2개↑ 보통
+function vol(v){if(v===null||v===undefined)return '-';
+  const [c,t]=v>=140?['hot','아주 많음']:v>=70?['good','많음']:v>=14?['mid','보통']:v>0?['low','적음']:['low','없음'];
+  return '<em class="pill '+c+'" title="최근 7일 '+v.toLocaleString()+'개">'+t+'</em>';}
 function rows(){
   const by=Object.fromEntries(DATA.items.map(i=>[i.name,i]));
   return Object.entries(own).filter(([s])=>by[s]).map(([s,q])=>{
-    const i={...by[s]}; i.price=price[s]??i.price; const spare=Math.max(0,q-num('keep')), ratio=i.price?i.ducats/i.price:null;
+    const i={...by[s]}; i.price=price[s]??i.price; const spare=Math.max(0,q-num('keep')*per(i.name)), ratio=i.price?i.ducats/i.price:null;
     const verdict=ratio===null?'가격확인':!spare?'보관':ratio>=(+$('th').value||10)?'두캇':'플래티넘';
     return {...i,qty:q,spare,ratio,verdict};});
 }
@@ -426,8 +434,8 @@ function bars(id,title,rows,unit){
   const max=Math.max(...rows.map(r=>r[1]),1);
   $(id).innerHTML=rows.length?'<div class="cap">'+title+'</div>'+rows.map(([n,v])=>'<div class="bar" title="'+esc(n)+' · '+v.toLocaleString()+unit+'"><span>'+esc(n)+'</span><div><i style="width:'+v/max*100+'%"></i></div><b>'+v.toLocaleString()+unit+'</b></div>').join(''):'';
 }
-const BAR={arclist:'7일 판매 0랭/풀랭',modlist:'7일 판매 0랭/풀랭',replist:'1,000당',packs:'평균 (플)',plat:'플(개당)',pick:'1플당'};
-const PILL={'🔥 잘 팔림':'hot','보통':'mid','안 팔림':'low','💰 판매':'good','🎲 해체':'alt','두캇':'alt','플래티넘':'good'};
+const BAR={replist:'1,000당',packs:'평균 (플)',plat:'플(개당)',pick:'1플당 두캇'};
+const PILL={'두캇으로 바꾸기':'alt','유저에게 팔기':'good','🔥 잘 팔림':'hot','보통':'mid','안 팔림':'low','💰 판매':'good','🎲 해체':'alt','두캇':'alt','플래티넘':'good'};
 const later=f=>setTimeout(f,0);
 const RANKED=['pick','plat','sets','arclist','modlist','arcrec','modrec','packs','replist'];
 const table=(el,head,body)=>{const t=$(el),a=document.activeElement,keep=a&&a.tagName==='INPUT'&&t.contains(a)?Object.entries(a.dataset)[0]:null;
@@ -450,10 +458,12 @@ function render(){
     if(n>0){pick.push({...p,n});got+=n*p.ducats;}
   }
   $('sum').textContent=goal===0?'지금 두캇으로 충분합니다':got>=goal?`${got}두캇 담기 (필요 ${goal})`:`${got}두캇뿐입니다. ${goal-got}두캇 부족`;
-  table('pick',['부품','담을 개수','두캇','플(개당)','1플당'],pick.map(p=>tr([esc(p.name),p.n,p.n*p.ducats,p.price,p.ratio.toFixed(1)],'ok')));
+  table('pick',['부품','넣을 개수','두캇','플(개당)','1플당 두캇'],pick.map(p=>tr([esc(p.name),p.n,p.n*p.ducats,p.price,p.ratio.toFixed(1)],'ok')));
   const ps=scorer(DATA.items,x=>x.price||0,x=>x.v,x=>trend(x.s,x.a));
-  table('plat',['부품','여분','플(개당)','1플당','7일 판매','지금 팔까','종합'],r.filter(x=>x.verdict==='플래티넘').map(p=>[ps(p),p]).sort((a,b)=>b[0]-a[0]||b[1].price-a[1].price).map(([n,p])=>tr([esc(p.name),p.spare,p.price,p.ratio.toFixed(1),p.v??'-',timing(p.s,p.a),score(n)],'no')));
-  table('inv',['부품','보유','두캇','플','판정'],r.filter(p=>!$('duponly').checked||p.qty>1).map(p=>tr([esc(p.name),'<input type="number" min="0" data-s="'+esc(p.name)+'" value="'+p.qty+'">',p.ducats,'<input type="number" min="0" placeholder="직접 입력" data-p="'+esc(p.name)+'" value="'+(p.price??'')+'">',p.verdict])));
+  table('plat',['부품','여분','플(개당)','1플당 두캇','판매량','지금 팔까','종합'],r.filter(x=>x.verdict==='플래티넘').map(p=>[ps(p),p]).sort((a,b)=>b[0]-a[0]||b[1].price-a[1].price).map(([n,p])=>tr([esc(p.name),p.spare,p.price,p.ratio.toFixed(1),vol(p.v),timing(p.s,p.a),score(n)],'no')));
+  const ORD=['유저에게 팔기','두캇으로 바꾸기','남겨두기','가격 확인 필요'], IS={verdict:(a,b)=>ORD.indexOf(VL[a.verdict])-ORD.indexOf(VL[b.verdict])||(b.price||0)-(a.price||0),
+    price:(a,b)=>(b.price||0)-(a.price||0),qty:(a,b)=>b.qty-a.qty,name:(a,b)=>a.name.localeCompare(b.name,'ko')}[$('invsort').value];
+  table('inv',['부품','보유','1세트 필요','두캇','플','할 일'],r.filter(p=>(!$('duponly').checked||p.qty>1)&&(!$('invf').value||p.verdict===$('invf').value)).sort(IS).map(p=>tr([esc(p.name),'<input type="number" min="0" data-s="'+esc(p.name)+'" value="'+p.qty+'">',per(p.name)>1?'<b>'+per(p.name)+'개</b>':'1개',p.ducats,'<input type="number" min="0" placeholder="직접 입력" data-p="'+esc(p.name)+'" value="'+(p.price??'')+'">',VL[p.verdict]])));
   for(const e of document.querySelectorAll('.res'))e.hidden=!r.length;
   const sell=r.filter(x=>x.verdict==='플래티넘'&&x.spare>0);
   $('k1').textContent=got.toLocaleString();$('k1s').textContent=goal?'필요 '+goal.toLocaleString()+'두캇':'지금 두캇으로 충분';
@@ -468,9 +478,9 @@ function render(){
   bars('setbars','비싼 세트 10개',[...new Set(DATA.items.map(i=>i.name.split(' 프라임')[0]))].map(k=>[k,setp[k]??SETP[k]]).filter(x=>x[1]>0&&x[0].includes(sq)).sort((a,b)=>b[1]-a[1]).slice(0,10),'플');
   const SS=DATA.setstat||{}, ss=scorer(Object.keys(SS),k=>SETP[k]||0,k=>SS[k].v,k=>trend(SS[k].s,SS[k].a));
   table('sets',['세트','가진 부품','세트 가격(플)','지금 팔까','종합'],Object.entries(sets).filter(([k])=>k.includes(sq))
-    .map(([k,a])=>[k,a.length,a.filter(i=>own[i.name]>0).length,setp[k]??SETP[k]])
+    .map(([k,a])=>[k,a.reduce((n,i)=>n+per(i.name),0),a.reduce((n,i)=>n+Math.min(own[i.name]||0,per(i.name)),0),setp[k]??SETP[k],Math.min(...a.map(i=>Math.floor((own[i.name]||0)/per(i.name)))),a.filter(i=>per(i.name)>1).map(i=>i.name.split(' 프라임 ')[1]+' 2개')])
     .sort((x,y)=>(y[2]>0)-(x[2]>0)||(y[3]||0)-(x[3]||0))
-    .map(([k,n,c,v])=>tr([esc(k),c+' / '+n+'종'+(c===n?' ✅':''),'<input type="number" min="0" placeholder="직접 입력" data-set="'+esc(k)+'" value="'+(v??'')+'">',timing(SS[k]?.s,SS[k]?.a),score(SS[k]?ss(k):0)])));
+    .map(([k,n,c,v,full,two])=>tr([esc(k)+(two.length?' <span class="sub">('+esc(two.join(', '))+')</span>':''),c+' / '+n+'개'+(full?' ✅ '+full+'세트':''),'<input type="number" min="0" placeholder="직접 입력" data-set="'+esc(k)+'" value="'+(v??'')+'">',timing(SS[k]?.s,SS[k]?.a),score(SS[k]?ss(k):0)])));
 }
 function init(){
   $('stamp').textContent=DATA.updated?'가격 갱신: '+new Date(DATA.updated).toLocaleString('ko-KR'):'아직 시세를 받기 전입니다. 자동 갱신이 한 번 돌면 가격이 채워집니다.';
@@ -502,7 +512,7 @@ $('found').onclick=e=>{if(e.target.dataset.del!==undefined){found.splice(+e.targ
 $('apply').onclick=()=>{let n=0;for(const f of found)if(DATA.items.some(i=>i.name===f.name)){own[f.name]=f.qty;added.add(f.name);n++;}save('wf_own2',own);found=[];showFound();drawDone();render();$('status').textContent=n+'개를 내 목록에 반영했습니다. 가격이 빈 부품은 아래 표에 직접 입력해야 추천에 들어갑니다.';};
 $('clear').onclick=()=>{if(!confirm('내 부품 목록을 모두 지울까요?'))return;own={};added=new Set();tagged.clear();drawDone();save('wf_own2',own);render();};
 $('copy').onclick=async()=>{
-  const t=[['부품','보유','여분','두캇','플','1플당두캇','판정'],...rows().map(p=>[p.name,p.qty,p.spare,p.ducats,p.price??'',p.ratio?p.ratio.toFixed(1):'',p.verdict])].map(l=>l.join('\t')).join('\n');
+  const t=[['부품','보유','여분','두캇','플','1플당두캇','할 일'],...rows().map(p=>[p.name,p.qty,p.spare,p.ducats,p.price??'',p.ratio?p.ratio.toFixed(1):'',VL[p.verdict]])].map(l=>l.join('\t')).join('\n');
   try{await navigator.clipboard.writeText(t);$('copy').textContent='복사됨';}catch(e){$('copy').textContent='복사 실패';}
 };
 // 아케인·모드
@@ -697,7 +707,7 @@ const limit={arc:15,mod:15}, ranked=['arc','mod'], mine={arc:load('wf_arc')||{},
 const val=v=>v??'-';
 const need=m=>(m+1)*(m+2)/2;                       // 풀랭 1개에 필요한 0랭 개수
 const sold=x=>(x.v0||0)+(x.vm||0);                 // 최근 7일 거래량
-const badge=x=>sold(x)>=70?'🔥 잘 팔림':sold(x)>=14?'보통':'안 팔림';
+const badge=x=>vol(sold(x));
 function drawRanked(k){
   const list=(k==='arc'?DATA.arcanes:DATA.mods)||[], o=mine[k], q=$(k+'q').value.trim().replace(/\s/g,''), s=$(k+'sort').value;
   const bs=scorer(list,x=>x.p0||0,sold,x=>trend(x.s0,x.a0));
@@ -706,7 +716,7 @@ function drawRanked(k){
   const shown=hit.filter((x,i)=>i<limit[k]||(!f&&o[x.n]>0));
   if(k==='arc')drawVosfor();
   drawTop(k);
-  table(k+'list',['이름',k==='arc'?'보유':'여분','0랭(플)','풀랭(플)','7일 판매 0랭/풀랭','판매','지금 팔까(0랭)','종합',...(k==='arc'?['해체 가치(플)','판단']:[])],shown.map(x=>tr([esc(x.n),'<input type="number" min="0" data-r="'+esc(x.n)+'" value="'+(o[x.n]||'')+'">',val(x.p0),val(x.pm),val(x.v0)+' / '+val(x.vm),badge(x),timing(x.s0,x.a0),score(bs(x)),...(k==='arc'?[disValue(x)?disValue(x).toFixed(1):'-',advice(x)]:[])],sold(x)>=70?'ok':'')));
+  table(k+'list',['이름',k==='arc'?'보유':'여분','0랭(플)','풀랭(플)','0랭 판매량','풀랭 판매량','지금 팔까(0랭)','종합',...(k==='arc'?['해체 가치(플)','판단']:[])],shown.map(x=>tr([esc(x.n),'<input type="number" min="0" data-r="'+esc(x.n)+'" value="'+(o[x.n]||'')+'">',val(x.p0),val(x.pm),vol(x.v0||0),x.m?vol(x.vm||0):'-',timing(x.s0,x.a0),score(bs(x)),...(k==='arc'?[disValue(x)?disValue(x).toFixed(1):'-',advice(x)]:[])],sold(x)>=70?'ok':'')));
   $(k+'more').textContent=hit.length>shown.length?`${hit.length}개 중 ${shown.length}개 표시`:'';
   $(k+'btn').hidden=hit.length<=shown.length;
   bars(k+'bars','최근 7일 많이 팔린 8개 (0랭+풀랭)',[...list].filter(x=>x.n.replace(/\s/g,'').includes(q)&&sold(x)>0).sort((a,b)=>sold(b)-sold(a)).slice(0,8).map(x=>[x.n,sold(x)]),'개');
@@ -715,9 +725,9 @@ function drawRanked(k){
     const rec=have.map(x=>{const nd=need(x.m),sets=Math.floor(o[x.n]/nd),sell=sets-1;
       const asMax=(x.pm||0)*sell, asZero=(x.p0||0)*sell*nd;return {x,nd,sets,sell,asMax,asZero};}).filter(r=>r.sets>=2)
       .sort((a,b)=>bs(b.x)-bs(a.x)||Math.max(b.asMax,b.asZero)-Math.max(a.asMax,a.asZero));
-    table('arcrec',['아케인','보유 세트','팔 세트','풀랭으로 팔면','낱장으로 팔면','판매','지금 팔까','종합'],rec.map(r=>tr([esc(r.x.n)+' <span class="sub">('+r.nd+'개=1세트)</span>',r.sets,r.sell,r.x.pm?r.asMax+'플':'-',r.x.p0?r.asZero+'플':'-',badge(r.x),timing(r.x.s0,r.x.a0),score(bs(r.x))],'ok')));
+    table('arcrec',['아케인','보유 세트','팔 세트','풀랭으로 팔면','낱장으로 팔면','판매량','지금 팔까','종합'],rec.map(r=>tr([esc(r.x.n)+' <span class="sub">('+r.nd+'개=1세트)</span>',r.sets,r.sell,r.x.pm?r.asMax+'플':'-',r.x.p0?r.asZero+'플':'-',badge(r.x),timing(r.x.s0,r.x.a0),score(bs(r.x))],'ok')));
   }else{
-    table('modrec',['내 여분 모드','개수','0랭(플)','0랭 합계','풀랭(플)','판매','지금 팔까','종합'],have.sort((a,b)=>bs(b)-bs(a)||(b.p0||0)*o[b.n]-(a.p0||0)*o[a.n]).map(x=>tr([esc(x.n),o[x.n],val(x.p0),x.p0?x.p0*o[x.n]:'-',val(x.pm),badge(x),timing(x.s0,x.a0),score(bs(x))])));
+    table('modrec',['내 여분 모드','개수','0랭(플)','0랭 합계','풀랭(플)','판매량','지금 팔까','종합'],have.sort((a,b)=>bs(b)-bs(a)||(b.p0||0)*o[b.n]-(a.p0||0)*o[a.n]).map(x=>tr([esc(x.n),o[x.n],val(x.p0),x.p0?x.p0*o[x.n]:'-',val(x.pm),badge(x),timing(x.s0,x.a0),score(bs(x))])));
   }
 }
 
@@ -821,9 +831,9 @@ function drawRep(){
     r.why=[['효율',e],['판매량',v],['가격',m]].map(([n,q])=>n+' '+(q>=.75?'◎':q>=.5?'○':q>=.25?'△':'✕')).join(' ');}
   const key=$('repsort').value, f=key==='price'?'p':key, rows=all.sort((a,b)=>b[f]-a[f]||b.eff-a.eff);
   const unit=key==='vol'?'개':key==='best'?'점':'플';
-  tiles('reptiles',rows.slice(0,3).map((r,i)=>[(i+1)+'순위 · '+r.where[0],r.name,r.cost.toLocaleString()+' 평판 → '+r.p+'플'+(key==='best'?' · 7일 '+r.vol+'개':'')]));
+  tiles('reptiles',rows.slice(0,3).map((r,i)=>[(i+1)+'순위 · '+r.where[0],r.name,r.cost.toLocaleString()+' 평판 → '+r.p+'플'+(key==='best'?' · 판매 '+vol(r.vol).replace(/<[^>]+>/g,''):'')]));
   bars('repbars',{best:'종합점수 (100점 만점)',eff:'평판 1,000당 플래티넘',vol:'최근 7일 0랭 판매량',price:'0랭 가격'}[key],rows.slice(0,8).map(r=>[r.name,key==='best'?r.best:key==='eff'?Math.round(r.eff*100)/100:key==='vol'?r.vol:r.p]),unit);
-  table('replist',['이름','조직','필요 등급','평판','플','1,000당','7일 판매','종합'],rows.slice(0,replimit).map(r=>tr([esc(r.name),'<em class="pill'+tc(SYN.find(s=>s.n===r.where[0]).t)+'">'+esc(r.where[0])+(r.where.length>1?' 외 '+(r.where.length-1):'')+'</em>',r.lv,r.cost.toLocaleString(),r.p,r.eff.toFixed(2),r.vol+(r.vol>=70?' 🔥':''),'<b title="'+r.why+'">'+r.best+'점</b><br><small>'+r.why+'</small>'],r.vol>=14?'ok':'')));
+  table('replist',['이름','조직','필요 등급','평판','플','1,000당','판매량','종합'],rows.slice(0,replimit).map(r=>tr([esc(r.name),'<em class="pill'+tc(SYN.find(s=>s.n===r.where[0]).t)+'">'+esc(r.where[0])+(r.where.length>1?' 외 '+(r.where.length-1):'')+'</em>',r.lv,r.cost.toLocaleString(),r.p,r.eff.toFixed(2),vol(r.vol),'<b title="'+r.why+'">'+r.best+'점</b><br><small>'+r.why+'</small>'],r.vol>=14?'ok':'')));
   $('repbtn').hidden=rows.length<=replimit;
 }
 $('repsort').onchange=$('repkind').onchange=$('repsold').onchange=drawRep;
@@ -833,7 +843,7 @@ function drawTop(k){
   const list=(k==='arc'?DATA.arcanes:DATA.mods)||[];if(!list.length)return;
   const hot=[...list].sort((a,b)=>sold(b)-sold(a))[0], rich=[...list].filter(x=>sold(x)>=14).sort((a,b)=>(b.pm||0)-(a.pm||0))[0];
   const own=list.filter(x=>mine[k][x.n]>0), sum=own.reduce((s,x)=>s+(x.p0||0)*mine[k][x.n],0);
-  tiles(k+'tiles',[['가장 잘 팔림',hot.n,'7일 '+sold(hot).toLocaleString()+'개'],
+  tiles(k+'tiles',[['가장 잘 팔림',hot.n,'판매 '+vol(sold(hot)).replace(/<[^>]+>/g,'')],
     rich?['잘 팔리면서 가장 비쌈',rich.n,(rich.pm?'풀랭 '+rich.pm+'플':'풀랭 거래 없음')]:['잘 팔리면서 가장 비쌈','-',''],
     ['내 보유 0랭 가치',sum.toLocaleString()+'플',own.length?own.length+'종 기준':'보유 칸에 개수를 넣으세요']]);
 }
@@ -841,7 +851,8 @@ function drawTop(k){
 function seg(id){const s=$(id),d=document.createElement('div');d.className='seg';s.hidden=true;s.after(d);
   const paint=()=>{d.innerHTML=[...s.options].map(o=>'<button class="'+(o.value===s.value?'on':'')+'" data-v="'+o.value+'">'+o.text.replace(/ \(.*\)/,'')+'</button>').join('');};
   d.onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;s.value=v;s.dispatchEvent(new Event('change'));s.dispatchEvent(new Event('input'));paint();};paint();}
-['arcf','arcsort','modf','modsort','repsort','repkind'].forEach(seg);
+['arcf','arcsort','modf','modsort','repsort','repkind','invf','invsort'].forEach(seg);
+$('invf').onchange=$('invsort').onchange=render;
 const show=t=>{document.body.dataset.tab=t;if(t==='rep')drawRep();for(const b of document.querySelectorAll('nav button')){b.classList.toggle('on',b.dataset.t===t);$('t-'+b.dataset.t).hidden=b.dataset.t!==t;}};
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>show(b.dataset.t);
 show('part');
