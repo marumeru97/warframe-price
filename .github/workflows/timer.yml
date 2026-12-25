@@ -1,0 +1,32 @@
+name: 갱신 타이머
+# 1시간 기다렸다가 시세 갱신을 돌리고 다음 타이머를 건다.
+# 기다리는 시간은 Settings > Environments > timer 의 Wait timer(60분). 멈추려면 이 워크플로를 Disable 하면 된다.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "43 */3 * * *"   # 타이머가 끊겼을 때 다시 걸기용
+permissions:
+  actions: write
+concurrency:
+  group: timer
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    outputs:
+      t: ${{ steps.t.outputs.t }}
+    steps:
+      - id: t
+        run: echo "t=$(date +%s)" >> "$GITHUB_OUTPUT"
+  next:
+    needs: start
+    environment: timer
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          waited=$(( $(date +%s) - ${{ needs.start.outputs.t }} ))
+          # 대기 설정이 빠지면 쉬지 않고 도는 것을 막는다
+          if [ "$waited" -lt 3000 ]; then echo "대기 시간 설정이 없습니다(${waited}초). 멈춥니다."; exit 1; fi
+          gh workflow run update.yml -R "${{ github.repository }}" --ref main
+          gh workflow run timer.yml -R "${{ github.repository }}" --ref main
