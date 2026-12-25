@@ -586,6 +586,27 @@ async function scanMods(img){
   // 칸 간격 → 카드 크기 기준 (2223px 캡처에서 276px)
   const gaps=[];for(const a of keep){let m=1e9;for(const b of keep){const d=b.cx-a.cx;if(d>W*0.06&&Math.abs(b.cy-a.cy)<W*0.015)m=Math.min(m,d);}if(m<1e9)gaps.push(m);}
   const s=(gaps.length?median(gaps):W*0.124)/276;
+  // 칸은 있는데 못 읽은 자리는 이름 부분만 확대해 다시 읽는다
+  if(keep.length>2){
+    const uniq=a=>a.sort((p,q)=>p-q).filter((v,i,l)=>!i||v-l[i-1]>60*s);
+    const cols=uniq(keep.map(c=>c.cx)),rows=uniq(keep.map(c=>c.cy));
+    await kor.setParameters({tessedit_pageseg_mode:'6'});
+    for(const cy of rows)for(const cx of cols){
+      if(keep.some(c=>Math.abs(c.cx-cx)<100*s&&Math.abs(c.cy-cy)<50*s)||cx+130*s>W||cx-130*s<0)continue;
+      let best=null,score=0;
+      for(const th of [150,100]){
+        const cv=document.createElement('canvas');cv.width=Math.round(240*s*3);cv.height=Math.round(62*s*3);
+        const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(img,cx-120*s,cy-31*s,240*s,62*s,0,0,cv.width,cv.height);
+        const im=g.getImageData(0,0,cv.width,cv.height),q=im.data;
+        for(let i=0;i<q.length;i+=4){const v=Math.max(q[i],q[i+1],q[i+2])>th?0:255;q[i]=q[i+1]=q[i+2]=v;}
+        g.putImageData(im,0,0);
+        const j=jm((await kor.recognize(cv)).data.text.replace(/\n/g,''));
+        for(const n of names){const v=sim(n.j,j);if(v>score){score=v;best=n.x;}}
+        if(score>0.93)break;
+      }
+      if(best&&score>=0.8)keep.push({name:best.n,score,cx,cy});
+    }
+  }
   const {dig}=await getWorkers(),res=[];
   await dig.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789'});
   // 카드는 일정한 간격의 칸에 있으므로 이름 위치를 칸 가운데로 맞춘다
