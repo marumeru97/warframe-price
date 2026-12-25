@@ -143,6 +143,10 @@ section{position:relative}
 </div>
 <div id="t-arc" hidden>
 <div class="tiles" id="arctiles"></div>
+<section id="adrop"><h2>아케인 읽기</h2><div class="sub">누르고 <b>워프레임 창</b>을 고른 뒤, 게임의 아케인 목록을 조금씩 내리다가 잠깐 멈추면 찍힙니다. <b>"띠링"</b> 소리가 나면 다음으로 내리세요. 읽은 개수는 아래 목록의 <b>보유</b> 칸에 들어갑니다.</div>
+<button id="ascan" class="main">▶ 아케인 화면 스캔 시작</button>
+<details><summary>스캔이 안 되면: 캡처 붙여넣기</summary><div class="sub">Win+Shift+S로 캡처한 뒤 Ctrl+V, 또는 그림 파일 고르기</div><input type="file" id="afile" accept="image/*" multiple></details>
+<div id="astatus"></div><table id="afound"></table><button id="aapply" class="main" hidden>확인한 것 반영</button><datalist id="anames"></datalist></section>
 <section><h2>아케인 목록</h2><div class="tool"><input id="arcq" placeholder="이름 검색" size="20"> <select id="arcf"><option value="">전체</option><option value="dup">중복만 (2개 이상)</option><option value="none">없는 것만</option></select> <select id="arcsort"><option value="money">돈 되는 순 (가격×판매량)</option><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select></div><div class="bars" id="arcbars"></div><table id="arclist"></table><div class="sub" id="arcmore"></div><button id="arcbtn">더 보기</button></section>
 <section><h2>팔 아케인 추천</h2><div class="sub">보유 칸에 <b>0랭 낱장 개수</b>를 넣으세요(풀랭 1개 = 5랭 기준 21개). 2세트 이상 가진 것만 추천하고 1세트는 남깁니다.</div><table id="arcrec"></table></section>
 <section><h2>보스퍼 뽑기 순위</h2><div class="sub">지금 시세로 계산한 <b>평균값</b>입니다. 한두 번 뽑으면 크게 다를 수 있고, 묶음마다 크레딧 5만이 듭니다.</div><div class="bars" id="packbars"></div><table id="packs"></table></section>
@@ -214,6 +218,7 @@ function pitchOf(blocks){
 async function scanImage(img){
   const {kor,dig}=await getWorkers(), blocks=findBlocks(img);
   if(!blocks.length)return [];
+  await dig.setParameters({tessedit_pageseg_mode:'8',tessedit_char_whitelist:'0123456789'});
   const pitch=pitchOf(blocks), s=pitch/138, names=DATA.items.map(i=>({i,j:jamo(i.name)})), out=[];
   await kor.setParameters({tessedit_pageseg_mode:'6'});
   for(const b of blocks){
@@ -247,7 +252,7 @@ let queue=Promise.resolve();
 function merge(r){
   for(const f of r){const i=found.findIndex(o=>o.name===f.name);if(i<0)found.push(f);else if(f.score>found[i].score)found[i]=f;}
 }
-let stream=null, grab=null, ac=null, pip=null, pending=0, shots=0, added=new Set();
+let scanMode='part', stream=null, grab=null, ac=null, pip=null, pending=0, shots=0, added=new Set();
 // 알림: 큰 글씨 + 작은 알림창
 function signal(text,color){
   for(const e of [$('sig'),pip&&pip.document.getElementById('s')])if(e){e.textContent=text;e.style.background=color;e.hidden=false;}
@@ -267,16 +272,20 @@ function take(r){
 }
 function stopScan(){
   if(!stream)return;stream.getTracks().forEach(t=>t.stop());stream=null;grab=null;
-  $('scan').textContent='▶ 화면 스캔 시작';$('tools').hidden=$('sig').hidden=true;if(pip)pip.close();
-  $('status').textContent='스캔 끝. '+progress();
+  $('scan').textContent='▶ 화면 스캔 시작';$('ascan').textContent='▶ 아케인 화면 스캔 시작';$('tools').hidden=$('sig').hidden=true;if(pip)pip.close();
+  note('스캔 끝. '+(scanMode==='arc'?arcProgress():progress()));
 }
-async function startScan(){
+const note=t=>{$(scanMode==='arc'?'astatus':'status').textContent=t;};
+async function startScan(mode){
   if(stream)return stopScan();
-  ac=ac||new AudioContext();$('scan').blur();
+  scanMode=mode==='arc'?'arc':'part';
+  const btn=$(scanMode==='arc'?'ascan':'scan'), anchor=$(scanMode==='arc'?'astatus':'status');
+  anchor.before($('sig'),$('tools'));if(scanMode==='arc')arcSeen=new Set();
+  ac=ac||new AudioContext();btn.blur();
   try{stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});}
-  catch(e){$('status').textContent='화면 공유를 시작하지 못했습니다. 다시 눌러 워프레임 창을 고르세요.';return;}
+  catch(e){note('화면 공유를 시작하지 못했습니다. 다시 눌러 워프레임 창을 고르세요.');return;}
   const mine=stream,v=document.createElement('video');v.muted=true;v.srcObject=mine;
-  mine.getVideoTracks()[0].onended=stopScan;$('scan').textContent='■ 스캔 끝내기';added=new Set();shots=0;
+  mine.getVideoTracks()[0].onended=stopScan;btn.textContent='■ 스캔 끝내기';added=new Set();shots=0;
   const s=document.createElement('canvas');s.width=64;s.height=36;
   const sg=s.getContext('2d',{willReadFrequently:true});
   const diff=(a,b)=>{if(!a||!b)return 999;let d=0;for(let i=0;i<a.length;i+=4)d+=Math.abs(a[i]-b[i]);return d/(a.length/4);};
@@ -289,16 +298,16 @@ async function startScan(){
     grab=()=>{
       const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
       done=look();shots++;pending++;beep();signal(`📸 ${shots}장 찍음 — 넘기세요`,'#1f7a3a');
-      queue=queue.then(async()=>take(await scanImage(c))).catch(e=>{$('status').textContent='읽기 실패: '+e.message;})
-        .finally(()=>{pending--;$('status').textContent=progress();});
+      queue=queue.then(async()=>scanMode==='arc'?arcTake(await scanArcanes(c)):take(await scanImage(c))).catch(e=>note('읽기 실패: '+e.message))
+        .finally(()=>{pending--;note(scanMode==='arc'?arcProgress():progress());});
     };
-    $('tools').hidden=false;signal('✅ 준비 완료 — 거래소 목록을 넘기세요','#1f7a3a');
+    $('tools').hidden=false;signal('✅ 준비 완료 — 목록을 넘기세요','#1f7a3a');
     while(stream===mine){
       const now=look();
       if(diff(now,prev)<3&&diff(now,done)>3&&pending<4)grab();
       prev=now;await new Promise(r=>setTimeout(r,300));
     }
-  }catch(e){stopScan();$('status').textContent='스캔 실패: '+e.message;}
+  }catch(e){stopScan();note('스캔 실패: '+e.message);}
 }
 // 스페이스바 = 지금 찍기 (이 페이지나 알림창을 클릭한 상태에서)
 function onKey(e){
@@ -314,6 +323,17 @@ async function openPip(){
   pip.document.onkeydown=pip.document.onkeyup=onKey;pip.onpagehide=()=>{pip=null;};
 }
 function scanFiles(files){
+  if(document.body.dataset.tab==='arc'){
+    for(const file of [...files].filter(f=>f.type.startsWith('image/')))queue=queue.then(async()=>{
+      $('astatus').textContent='읽는 중… 첫 번째는 도구를 내려받느라 더 걸립니다.';
+      const url=URL.createObjectURL(file);
+      try{const img=new Image();img.src=url;await img.decode();const r=await scanArcanes(img);arcTake(r);
+        if(!r.length)$('astatus').textContent='아케인을 찾지 못했습니다. 게임의 아케인 목록 화면 전체를 캡처해 주세요.';
+      }catch(e){$('astatus').textContent='읽기 실패: '+e.message;}
+      finally{URL.revokeObjectURL(url);}
+    });
+    return;
+  }
   for(const file of [...files].filter(f=>f.type.startsWith('image/')))queue=queue.then(async()=>{
     $('status').textContent='읽는 중… 첫 번째는 도구를 내려받느라 더 걸립니다.';
     const url=URL.createObjectURL(file);
@@ -399,6 +419,7 @@ function init(){
   SETP=DATA.sets||{};
   ranked.forEach(drawRanked);
   if(document.body.dataset.tab==='rep')drawRep();
+  $('anames').innerHTML=(DATA.arcanes||[]).map(x=>'<option value="'+esc(x.n)+'">').join('');
   $('names').innerHTML=DATA.items.map(i=>'<option value="'+esc(i.name)+'">').join('');
   render();
 }
@@ -446,6 +467,43 @@ function drawVosfor(){
   bars('packbars','묶음 1개(200보스퍼)를 뽑으면 평균 얼마',v.map(p=>[p.n,Math.round(p.ev*10)/10]),'플');
   table('packs',['묶음','평균 (플)','1등 상품','1등 가격'],v.map((p,i)=>tr([(i?'':'👑 ')+esc(p.n),p.ev.toFixed(1),esc(DATA.arcanes?.find(x=>nk(x.n)===p.top.n)?.n||p.top.n),p.top.v||'-'],i?'':'ok')));
 }
+// 아케인 화면 읽기: 이름 덩어리를 찾고, 카드 왼쪽 위 'x숫자'와 아래 다이아(랭크)를 읽는다
+async function scanArcanes(img){
+  const {kor,dig}=await getWorkers(), names=(DATA.arcanes||[]).map(x=>({x,j:jamo(x.n)}));
+  if(!names.length)throw new Error('아케인 시세를 아직 못 받았습니다.');
+  const blocks=findBlocks(img);
+  if(!blocks.length)return [];
+  // 같은 줄에서 바로 옆 덩어리까지의 거리 = 칸 간격
+  const h=blocks[0].h, cx=b=>(b.x0+b.x1)/2, gaps=[];
+  for(const a of blocks){let m=1e9;for(const b of blocks){const d=cx(b)-cx(a);if(d>h*6&&d<h*14&&Math.abs(b.y1-a.y1)<h)m=Math.min(m,d);}if(m<1e9)gaps.push(m);}
+  const s=(gaps.length?median(gaps):h*10.2)/225, out=[];
+  await kor.setParameters({tessedit_pageseg_mode:'6'});
+  await dig.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'x0123456789'});
+  for(const b of blocks){
+    const left=cx(b)-91.5*s, top=b.y1-154*s;
+    if(left<-6*s||top<-6*s||left+183*s>img.width+6*s)continue;
+    let best=null,score=0;
+    for(const [k,minR] of [[2.5,-1],[3,-2],[2,-1],[3.5,-2]]){
+      const crop=mask(img,left+5*s,b.y1-50*s,173*s,53*s,k/s,minR,20);
+      const j=jamo((await kor.recognize(crop)).data.text.replace(/\n/g,''));
+      for(const n of names){const v=sim(n.j,j);if(v>score){score=v;best=n.x;}}
+      if(score>0.93)break;
+    }
+    if(!best||score<0.6)continue;
+    const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+    const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);
+    // 'x' 뒤의 숫자. 표시가 없으면 1개
+    const tag=g.getImageData(Math.round(left+6*s),Math.round(top+5*s),Math.round(66*s),Math.round(26*s)).data;
+    let red=0;for(let q=0;q<tag.length;q+=4)if(tag[q]>150&&tag[q]-tag[q+1]>50&&tag[q]-tag[q+2]>40)red++;
+    let qty=1,sure=true;
+    if(red>20*s*s){const d=(await dig.recognize(mask(img,left+4*s,top+4*s,70*s,28*s,3/s,-1,20))).data.text.match(/x\s*(\d+)/);qty=d?+d[1]:1;sure=!!d&&+d[1]>0;}
+    // 다이아 5칸 가운데가 밝으면 랭크가 오른 것
+    let rank=0;for(let i=0;i<5;i++){const p=g.getImageData(Math.round(left+(46+22*i)*s),Math.round(top+167*s),1,1).data;if(Math.max(p[0],p[1],p[2])>150)rank++;}
+    const th=document.createElement('canvas');th.width=90;th.height=90;th.getContext('2d').drawImage(img,left,top,183*s,183*s,0,0,90,90);
+    out.push({name:best.n,qty,rank,score,sure:sure&&score>=0.9,thumb:th.toDataURL('image/jpeg',0.8),x:left,y:top});
+  }
+  return out.sort((a,b)=>Math.abs(a.y-b.y)<40*s?a.x-b.x:a.y-b.y);
+}
 const limit={arc:15,mod:15}, ranked=['arc','mod'], mine={arc:load('wf_arc')||{},mod:load('wf_mod')||{}};
 const val=v=>v??'-';
 const need=m=>(m+1)*(m+2)/2;                       // 풀랭 1개에 필요한 0랭 개수
@@ -472,6 +530,33 @@ function drawRanked(k){
     table('modrec',['내 여분 모드','개수','0랭(플)','0랭 합계','풀랭(플)','판매'],have.sort((a,b)=>(b.p0||0)*o[b.n]-(a.p0||0)*o[a.n]).map(x=>tr([esc(x.n),o[x.n],val(x.p0),x.p0?x.p0*o[x.n]:'-',val(x.pm),badge(x)])));
   }
 }
+
+// 읽은 카드(이름|랭크 → 개수)를 저장해 두고, 보유 칸에는 0랭 낱장 개수로 환산해 넣는다
+let arcCards=load('wf_arccards')||{}, arcCheck=[], arcSeen=new Set();
+function arcPut(f){
+  arcCards[f.name+'|'+f.rank]=f.qty;arcSeen.add(f.name);
+  const sum=Object.entries(arcCards).reduce((a,[k,q])=>{const [n,r]=k.split('|');return n===f.name?a+q*need(+r):a;},0);
+  if(sum>0)mine.arc[f.name]=sum;else delete mine.arc[f.name];
+  save('wf_arccards',arcCards);save('wf_arc',mine.arc);
+}
+function arcShow(){
+  const t=$('afound');$('aapply').hidden=!arcCheck.length;
+  t.innerHTML=arcCheck.length?'<thead><tr><th>화면</th><th>아케인 (틀리면 고치기)</th><th>랭크</th><th>개수</th><th>빼기</th></tr></thead><tbody>'+arcCheck.map((f,n)=>'<tr><td><img src="'+f.thumb+'" width="60" alt=""></td><td><input list="anames" data-a="'+n+'" data-k="name" value="'+esc(f.name)+'"></td><td><input type="number" min="0" max="5" data-a="'+n+'" data-k="rank" value="'+f.rank+'"></td><td><input type="number" min="0" data-a="'+n+'" data-k="qty" value="'+f.qty+'"></td><td><button data-adel="'+n+'">×</button></td></tr>').join('')+'</tbody>':'';
+}
+const arcProgress=()=>`아케인 ${arcSeen.size}종 반영 · 확인할 것 ${arcCheck.length}개`;
+function arcTake(r){
+  for(const f of r){
+    const same=o=>o.name===f.name&&o.rank===f.rank;
+    // 랭크가 오른 카드는 아직 실제 화면으로 확인하지 못해서 꼭 확인을 받는다
+    if(f.sure&&f.rank===0){arcPut(f);arcCheck=arcCheck.filter(o=>!same(o));}
+    else if(!arcCheck.some(same)&&arcCards[f.name+'|'+f.rank]===undefined)arcCheck.push(f);
+  }
+  arcShow();drawRanked('arc');$('astatus').textContent=arcProgress();
+}
+$('afile').onchange=e=>{scanFiles(e.target.files);e.target.value='';};
+$('afound').onchange=e=>{const d=e.target.dataset;if(d.a===undefined)return;arcCheck[d.a][d.k]=d.k==='name'?e.target.value.trim():Math.max(0,Math.floor(+e.target.value||0));};
+$('afound').onclick=e=>{if(e.target.dataset.adel!==undefined){arcCheck.splice(+e.target.dataset.adel,1);arcShow();}};
+$('aapply').onclick=()=>{const ok=arcCheck.filter(f=>(DATA.arcanes||[]).some(a=>a.n===f.name));ok.forEach(arcPut);arcCheck=arcCheck.filter(f=>!ok.includes(f));arcShow();drawRanked('arc');$('astatus').textContent=arcProgress();};
 for(const k of ranked){
   $(k+'btn').onclick=()=>{limit[k]+=30;drawRanked(k);};
   $(k+'q').oninput=$(k+'sort').onchange=$(k+'f').onchange=()=>drawRanked(k);
@@ -520,7 +605,7 @@ function seg(id){const s=$(id),d=document.createElement('div');d.className='seg'
 const show=t=>{document.body.dataset.tab=t;if(t==='rep')drawRep();for(const b of document.querySelectorAll('nav button')){b.classList.toggle('on',b.dataset.t===t);$('t-'+b.dataset.t).hidden=b.dataset.t!==t;}};
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>show(b.dataset.t);
 show('part');
-$('scan').onclick=startScan;
+$('scan').onclick=()=>startScan('part');$('ascan').onclick=()=>startScan('arc');
 $('shot').onclick=()=>grab&&grab();$('pipbtn').onclick=openPip;
 document.addEventListener('keydown',onKey);document.addEventListener('keyup',onKey);
 // 제목을 누르면 접기/펼치기 (브라우저에 기억)

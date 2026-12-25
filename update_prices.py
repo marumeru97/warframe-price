@@ -1,4 +1,4 @@
-"""warframe.market 시세를 받아 prices.json 을 만든다. GitHub Actions 가 6시간마다 실행."""
+"""warframe.market 시세를 받아 prices.json 을 만든다. GitHub Actions 가 1시간마다 실행."""
 import json, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
 
