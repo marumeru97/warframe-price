@@ -20,14 +20,17 @@ section.shut>:not(h2){display:none!important}section:not(.shut)>h2{margin-bottom
 button.main{font-size:17px;font-weight:700;padding:10px 20px;background:var(--ac);color:var(--card);margin:4px 0}
 .empty{text-align:center;color:var(--sub);padding:14px}summary{cursor:pointer;color:var(--sub);font-size:13px;margin:8px 0}
 th{color:var(--sub);font-weight:400;font-size:12px}td{padding:8px 6px}table:empty{display:none}
+#sig{font-size:20px;font-weight:700;color:#fff;padding:14px;border-radius:8px;margin:8px 0;text-align:center}
 </style></head><body><main>
 <h1>프라임 부품 두캇 추천</h1><div class="sub" id="stamp"></div>
 <nav><button data-t="part">프라임 부품</button> <button data-t="arc">아케인</button> <button data-t="mod">모드</button></nav>
 <div id="t-part">
 <section id="drop"><h2>부품 읽기</h2>
 <button id="scan" class="main">▶ 화면 스캔 시작</button>
-<div class="sub">누르고 <b>워프레임 창</b>을 고른 뒤, 두캇 거래소 목록을 천천히 스크롤하세요. 게임은 <b>창 모드나 테두리 없는 창</b>이어야 합니다.</div>
+<div class="sub">누르고 <b>워프레임 창</b>을 고른 뒤, 두캇 거래소 목록을 넘기다가 잠깐 멈추면 자동으로 찍힙니다. <b>"띠링"</b> 소리가 나면 바로 넘기세요. 확실하게 읽은 것은 목록에 바로 들어갑니다. 게임은 <b>창 모드나 테두리 없는 창</b>이어야 합니다.</div>
 <details><summary>스캔이 안 되면: 캡처 붙여넣기</summary><div class="sub">Win+Shift+S로 캡처한 뒤 Ctrl+V, 또는 그림 파일 고르기</div><input type="file" id="file" accept="image/*" multiple></details>
+<div id="sig" hidden></div>
+<div id="tools" hidden><button id="shot">📸 지금 찍기 (스페이스바)</button> <button id="pipbtn">항상 위 알림창 띄우기</button></div>
 <div id="status"></div><table id="found"></table>
 <button id="apply" class="main" hidden>내 목록에 반영</button></section>
 <div class="empty" id="guide">부품을 읽거나 아래 <b>내 부품</b>에서 추가하면 추천이 나옵니다.</div>
@@ -148,35 +151,71 @@ let queue=Promise.resolve();
 function merge(r){
   for(const f of r){const i=found.findIndex(o=>o.name===f.name);if(i<0)found.push(f);else if(f.score>found[i].score)found[i]=f;}
 }
-let stream=null;
+let stream=null, grab=null, ac=null, pip=null, pending=0, shots=0, added=new Set();
+// 알림: 큰 글씨 + 작은 알림창
+function signal(text,color){
+  for(const e of [$('sig'),pip&&pip.document.getElementById('s')])if(e){e.textContent=text;e.style.background=color;e.hidden=false;}
+}
+function beep(){
+  if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1200;g.gain.value=0.15;
+  o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+0.15);
+}
+const progress=()=>`자동 반영 ${added.size}개 · 확인할 것 ${found.length}개`+(pending?` · 읽는 중 ${pending}장`:'');
+// 확실한 것은 바로 내 목록에, 애매한 것만 확인 표에 남긴다
+function take(r){
+  for(const f of r){
+    if(f.score>=0.8&&f.sure){own[f.name]=f.qty;added.add(f.name);found=found.filter(o=>o.name!==f.name);}
+    else if(!added.has(f.name))merge([f]);
+  }
+  save('wf_own2',own);showFound();render();
+}
 function stopScan(){
-  if(!stream)return;stream.getTracks().forEach(t=>t.stop());stream=null;$('scan').textContent='▶ 화면 스캔 시작';
-  $('status').textContent=found.length?`스캔 끝. ${found.length}개 읽었습니다. 확인하고 '내 목록에 반영'을 누르세요.`:'스캔 끝. 읽은 부품이 없습니다.';
+  if(!stream)return;stream.getTracks().forEach(t=>t.stop());stream=null;grab=null;
+  $('scan').textContent='▶ 화면 스캔 시작';$('tools').hidden=$('sig').hidden=true;if(pip)pip.close();
+  $('status').textContent='스캔 끝. '+progress();
 }
 async function startScan(){
   if(stream)return stopScan();
+  ac=ac||new AudioContext();$('scan').blur();
   try{stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});}
   catch(e){$('status').textContent='화면 공유를 시작하지 못했습니다. 다시 눌러 워프레임 창을 고르세요.';return;}
   const mine=stream,v=document.createElement('video');v.muted=true;v.srcObject=mine;
-  mine.getVideoTracks()[0].onended=stopScan;$('scan').textContent='■ 스캔 끝내기';
-  const c=document.createElement('canvas'),s=document.createElement('canvas');s.width=64;s.height=36;
+  mine.getVideoTracks()[0].onended=stopScan;$('scan').textContent='■ 스캔 끝내기';added=new Set();shots=0;
+  const s=document.createElement('canvas');s.width=64;s.height=36;
   const sg=s.getContext('2d',{willReadFrequently:true});
   const diff=(a,b)=>{if(!a||!b)return 999;let d=0;for(let i=0;i<a.length;i+=4)d+=Math.abs(a[i]-b[i]);return d/(a.length/4);};
+  const look=()=>{sg.drawImage(v,0,0,64,36);return sg.getImageData(0,0,64,36).data;};
   let prev=null,done=null;
   try{
-    await v.play();$('status').textContent='스캔 준비 중… (처음 한 번은 조금 걸립니다)';await getWorkers();
+    await v.play();signal('⏳ 준비 중… 잠깐만요','#8a6d00');await getWorkers();
+    if(stream!==mine)return;
+    // 찍기와 읽기를 나눠서, 읽는 동안에도 바로 넘길 수 있게 한다
+    grab=()=>{
+      const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+      done=look();shots++;pending++;beep();signal(`📸 ${shots}장 찍음 — 넘기세요`,'#1f7a3a');
+      queue=queue.then(async()=>take(await scanImage(c))).catch(e=>{$('status').textContent='읽기 실패: '+e.message;})
+        .finally(()=>{pending--;$('status').textContent=progress();});
+    };
+    $('tools').hidden=false;signal('✅ 준비 완료 — 거래소 목록을 넘기세요','#1f7a3a');
     while(stream===mine){
-      sg.drawImage(v,0,0,64,36);const now=sg.getImageData(0,0,64,36).data;
-      // 스크롤이 멈췄고, 지난번에 읽은 화면과 다를 때만 읽는다
-      if(diff(now,prev)<3&&diff(now,done)>3){
-        c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);done=now;
-        $('status').textContent='읽는 중… 잠깐 멈춰 주세요.';
-        merge(await scanImage(c));showFound();
-        if(stream===mine)$('status').textContent=`지금까지 ${found.length}개. 다음 칸으로 스크롤하세요.`;
-      }
-      prev=now;await new Promise(r=>setTimeout(r,500));
+      const now=look();
+      if(diff(now,prev)<3&&diff(now,done)>3&&pending<4)grab();
+      prev=now;await new Promise(r=>setTimeout(r,300));
     }
   }catch(e){stopScan();$('status').textContent='스캔 실패: '+e.message;}
+}
+// 스페이스바 = 지금 찍기 (이 페이지나 알림창을 클릭한 상태에서)
+function onKey(e){
+  if(e.code!=='Space'||!grab||/INPUT|SELECT/.test(e.target.tagName))return;
+  e.preventDefault();if(e.type==='keydown'&&!e.repeat)grab();
+}
+async function openPip(){
+  if(!window.documentPictureInPicture){$('status').textContent='이 브라우저는 작은 알림창을 지원하지 않습니다. 크롬이나 엣지를 써 주세요.';return;}
+  pip=await documentPictureInPicture.requestWindow({width:320,height:150});
+  pip.document.body.innerHTML='<div id="s" style="padding:18px;border-radius:8px;color:#fff;font:700 18px system-ui">대기 중</div><button id="b" style="width:100%;margin-top:8px;padding:10px;font-size:16px">📸 지금 찍기</button>';
+  pip.document.getElementById('s').style.background='#1f5f8b';
+  pip.document.getElementById('b').onclick=()=>grab&&grab();
+  pip.document.onkeydown=pip.document.onkeyup=onKey;pip.onpagehide=()=>{pip=null;};
 }
 function scanFiles(files){
   for(const file of [...files].filter(f=>f.type.startsWith('image/')))queue=queue.then(async()=>{
@@ -299,6 +338,8 @@ const show=t=>{for(const b of document.querySelectorAll('nav button')){b.classLi
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>show(b.dataset.t);
 show('part');
 $('scan').onclick=startScan;
+$('shot').onclick=()=>grab&&grab();$('pipbtn').onclick=openPip;
+document.addEventListener('keydown',onKey);document.addEventListener('keyup',onKey);
 // 제목을 누르면 접기/펼치기 (브라우저에 기억)
 const shut=load('wf_shut')||{};
 for(const e of document.querySelectorAll('section')){
