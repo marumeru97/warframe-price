@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>프라임 부품 두캇 추천</title>
+<meta name="claude:search" content="워프레임 프라임 부품을 두캇으로 바꿀지 플래티넘에 팔지 추천하는 도구. 보유 수량을 넣거나 화면 캡처로 읽어 세트 가격까지 확인한다. 두캇 계산기, 부품 정리표.">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#17202b;--sub:#5d6b7c;--line:#dde2e8;--ac:#1f5f8b;--ok:#dff3e4;--no:#fde8dc}
+@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#19212b;--fg:#e8edf3;--sub:#9aa8b8;--line:#2c3744;--ac:#6fb4e0;--ok:#1d3b2a;--no:#46291f}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Malgun Gothic",sans-serif}
+main{max-width:880px;margin:auto;padding:16px}h1{font-size:22px;margin:8px 0}h2{font-size:17px;margin:0 0 8px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0;overflow-x:auto}
+input,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+button{cursor:pointer;color:var(--ac)}input[type=number]{width:70px}
+nav button.on{background:var(--ac);color:var(--card)}select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px}table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:right}
+td:first-child,th:first-child{text-align:left}tr.ok{background:var(--ok)}tr.no{background:var(--no)}
+.sub{color:var(--sub);font-size:13px}.big{font-size:19px;font-weight:700}label{display:inline-block;margin:0 12px 6px 0}
+</style></head><body><main>
+<h1>프라임 부품 두캇 추천</h1><div class="sub" id="stamp"></div>
+<nav><button data-t="part">프라임 부품</button> <button data-t="arc">아케인</button> <button data-t="mod">모드</button></nav>
+<div id="t-part">
+<section><h2>설정</h2>
+<label>살 모드 수 <input type="number" id="mods" value="2" min="0"></label>
+<label>모드 1개 두캇 <input type="number" id="cost" value="375" min="0"></label>
+<label>지금 가진 두캇 <input type="number" id="have" value="66" min="0"></label>
+<label>남길 수량 <input type="number" id="keep" value="1" min="0"></label>
+<label>기준(1플당 두캇) <input type="number" id="th" value="10" min="1"></label></section>
+<div class="sub">내가 넣은 수량과 가격은 <b>이 브라우저에만</b> 저장되고 다른 사람에게 보이지 않습니다.</div>
+<section id="drop"><h2>화면 캡처로 수량 채우기</h2>
+<div class="sub">두캇 거래소 화면을 <b>Win+Shift+S</b>로 캡처한 뒤 여기서 <b>Ctrl+V</b>. 또는 그림 파일을 끌어다 놓거나 고르세요. 스크롤할 때마다 한 장씩.</div>
+<input type="file" id="file" accept="image/*" multiple> <div id="status"></div><table id="found"></table>
+<button id="apply" hidden>내 목록에 반영</button> <button id="clear">내 부품 모두 지우기</button></section>
+<section><h2>지금 담을 부품</h2><div class="big" id="sum"></div><table id="pick"></table></section>
+<section><h2>플래티넘으로 팔 여분</h2><table id="plat"></table></section>
+<section><h2>내 부품</h2>
+<input id="q" list="names" placeholder="부품 이름 검색" size="28"><datalist id="names"></datalist> <button id="add">추가</button>
+<button id="copy">엑셀에 붙여넣게 복사</button>
+<table id="inv"></table></section>
+<section><h2>세트 가격 전체</h2><input id="setq" placeholder="세트 검색" size="20"><table id="sets"></table></section>
+</div>
+<div id="t-arc" hidden>
+<section><h2>팔 아케인 추천</h2><div class="sub">보유 칸에 <b>0랭 낱장 개수</b>를 넣으세요(풀랭 1개 = 5랭 기준 21개). 2세트 이상 가진 것만 추천하고 1세트는 남깁니다.</div><table id="arcrec"></table></section>
+<section><input id="arcq" placeholder="이름 검색" size="20"> <select id="arcsort"><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select><table id="arclist"></table><div class="sub" id="arcmore"></div></section>
+</div>
+<div id="t-mod" hidden>
+<section><h2>중복 모드</h2><div class="sub">여분 칸에 팔 수 있는 <b>0랭 개수</b>를 넣으세요. 풀랭 가격은 강화 비용(엔도·크레딧)을 빼지 않은 값입니다.</div><table id="modrec"></table></section>
+<section><input id="modq" placeholder="이름 검색" size="20"> <select id="modsort"><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select><table id="modlist"></table><div class="sub" id="modmore"></div></section>
+</div>
+</main>
+<script>
+// 화면 캡처 읽기 (AI 없음, Tesseract.js)
+const TESS='https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
+let workers=null, found=[];
+const jamo=s=>{const o=[];for(const c of s.replace(/프라임|\s/g,'')){const k=c.charCodeAt(0)-44032;if(k>=0&&k<11172)o.push('c'+(k/588|0),'v'+(k%588/28|0),'t'+k%28);else if(/[가-힣0-9A-Za-z&]/.test(c))o.push(c);}return o;};
+function sim(a,b){if(!a.length||!b.length)return 0;let p=new Array(b.length+1).fill(0);for(const x of a){const r=[0];for(let j=1;j<=b.length;j++)r[j]=x===b[j-1]?p[j-1]+1:Math.max(p[j],r[j-1]);p=r;}return 2*p[b.length]/(a.length+b.length);}
+async function getWorkers(){
+  if(workers)return workers;
+  if(!window.Tesseract)await new Promise((ok,no)=>{const s=document.createElement('script');s.src=TESS;s.onload=ok;s.onerror=()=>no(new Error('글자 읽기 도구를 못 불러왔습니다. 인터넷 연결을 확인하세요.'));document.head.appendChild(s);});
+  // window.LANG_DIR 이 있으면 페이지 옆에 둔 글자 자료(js)를 쓴다 (공개 링크에서도 받아지도록)
+  const load=async code=>{
+    if(!window.LANG_DIR)return Tesseract.createWorker(code);
+    await new Promise((ok,no)=>{const t=document.createElement('script');t.src=window.LANG_DIR+code+'.js';t.onload=ok;t.onerror=()=>no(new Error('글자 자료를 못 불러왔습니다.'));document.head.appendChild(t);});
+    // 작업자(worker) 안에서 글자 자료 요청을 가로채 바로 돌려준다
+    const src="const B=Uint8Array.from(atob('"+window.LANGDATA[code]+"'),c=>c.charCodeAt(0)),F=self.fetch.bind(self);"
+      +"self.fetch=(u,o)=>String(u).endsWith('.traineddata.gz')?Promise.resolve(new Response(B)):F(u,o);"
+      +"importScripts('https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/worker.min.js');";
+    return Tesseract.createWorker(code,1,{workerPath:URL.createObjectURL(new Blob([src],{type:'text/javascript'})),workerBlobURL:false,cacheMethod:'none'});
+  };
+  const kor=await load('kor'), dig=await load('eng');
+  await dig.setParameters({tessedit_pageseg_mode:'8',tessedit_char_whitelist:'0123456789'});
+  return workers={kor,dig};
+}
+// 영역을 잘라 확대하고 붉은 글씨만 검게 남긴다
+function mask(img,x,y,w,h,k,minR=110,pad=12){
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k))+pad*2;c.height=Math.max(1,Math.round(h*k))+pad*2;
+  const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';
+  g.drawImage(img,x,y,w,h,pad,pad,c.width-pad*2,c.height-pad*2);
+  const d=g.getImageData(0,0,c.width,c.height),p=d.data;
+  for(let i=0;i<p.length;i+=4){const v=minR<0?255-Math.max(0,Math.min(255,(p[i]-p[i+1]+(minR===-1?-15:-50))*3.2)):(p[i]-p[i+2]>5&&p[i]>minR)?0:255;p[i]=p[i+1]=p[i+2]=v;p[i+3]=255;}
+  g.putImageData(d,0,0);return c;
+}
+const median=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
+// 1차: 붉은 글자 조각을 모아 이름 덩어리 위치 찾기
+function findBlocks(img){
+  const W=img.width,H=img.height,c=document.createElement('canvas');c.width=W;c.height=H;
+  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);const p=g.getImageData(0,0,W,H).data;
+  const m=new Uint8Array(W*H);for(let i=0,q=0;i<m.length;i++,q+=4)m[i]=(p[q]>140&&p[q]-p[q+1]>40&&p[q]-p[q+2]>25)?1:0;
+  const parts=[],st=[];
+  for(let i=0;i<m.length;i++){if(!m[i])continue;m[i]=0;st.push(i);let x0=W,x1=0,y0=H,y1=0;
+    while(st.length){const k=st.pop(),x=k%W,y=(k/W)|0;x0=Math.min(x0,x);x1=Math.max(x1,x+1);y0=Math.min(y0,y);y1=Math.max(y1,y+1);
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X>=0&&X<W&&Y>=0&&Y<H&&m[Y*W+X]){m[Y*W+X]=0;st.push(Y*W+X);}}}
+    parts.push({x0,y0,x1,y1});}
+  const tall=parts.filter(t=>t.y1-t.y0>=7&&t.y1-t.y0<=W/25).map(t=>t.y1-t.y0);
+  if(!tall.length)return [];
+  const h=tall.sort((a,b)=>a-b)[(tall.length*0.75)|0], ws=parts.filter(t=>t.y1-t.y0<h*1.5&&t.x1-t.x0<h*4&&t.y1-t.y0>=2);
+  const join=(list,near)=>{let m=list.map(t=>({...t})),again=true;while(again){again=false;for(let i=0;i<m.length;i++)for(let j=i+1;j<m.length;j++)if(near(m[i],m[j])){const a=m[i],b=m[j];a.x0=Math.min(a.x0,b.x0);a.y0=Math.min(a.y0,b.y0);a.x1=Math.max(a.x1,b.x1);a.y1=Math.max(a.y1,b.y1);m.splice(j--,1);again=true;}}return m;};
+  const mid=t=>(t.y0+t.y1)/2;
+  const lines=join(ws,(a,b)=>Math.abs(mid(a)-mid(b))<h*0.55&&Math.max(a.x0,b.x0)-Math.min(a.x1,b.x1)<h*0.8&&Math.max(a.y1,b.y1)-Math.min(a.y0,b.y0)<h*1.5)
+    .filter(t=>t.x1-t.x0>h*1.5&&t.y1-t.y0>h*0.6);
+  return join(lines,(a,b)=>Math.max(a.y0,b.y0)-Math.min(a.y1,b.y1)<h*0.6&&Math.abs((a.x0+a.x1)-(b.x0+b.x1))<h*3).filter(t=>t.x1-t.x0>h*2.5).map(b=>({...b,h}));
+}
+// 가운데 x 좌표들에서 칸 간격 추정
+function pitchOf(blocks){
+  const xs=blocks.map(b=>(b.x0+b.x1)/2),h=blocks[0].h,d=[];
+  for(const a of xs)for(const b of xs){const v=b-a;if(v>h*5&&v<h*11.5)d.push(v);}
+  return d.length?median(d):h*8.6;
+}
+async function scanImage(img){
+  const {kor,dig}=await getWorkers(), blocks=findBlocks(img);
+  if(!blocks.length)return [];
+  const pitch=pitchOf(blocks), s=pitch/138, names=DATA.items.map(i=>({i,j:jamo(i.name)})), out=[];
+  await kor.setParameters({tessedit_pageseg_mode:'6'});
+  for(const b of blocks){
+    const cx=(b.x0+b.x1)/2, left=cx-61.5*s, bottom=b.y1+4*s, top=bottom-123*s;
+    if(top<-4*s||left<-4*s||left+123*s>img.width+4*s)continue;
+    // 글자 영역만 여러 방식으로 읽고 가장 잘 맞는 결과를 쓴다
+    let best=null,score=0;
+    for(const [k,minR] of [[4,-1],[4,-2],[3,-1],[3,-2],[5,-2],[4,110]]){
+      const crop=mask(img,b.x0-3*s,b.y0-3*s,b.x1-b.x0+6*s,b.y1-b.y0+6*s,k/s,minR,20);
+      const j=jamo((await kor.recognize(crop)).data.text.replace(/\n/g,''));
+      for(const n of names){const v=sim(n.j,j);if(v>score){score=v;best=n.i;}}
+      if(score>0.93)break;
+    }
+    if(!best||score<0.55)continue;
+    // 왼쪽 위 체크 표시가 있으면 그 옆 숫자가 보유 수량
+    const t=document.createElement('canvas');t.width=t.height=21;const g=t.getContext('2d',{willReadFrequently:true});
+    g.drawImage(img,left+2*s,top+2*s,21*s,21*s,0,0,21,21);const p=g.getImageData(0,0,21,21).data;
+    let red=0;for(let q=0;q<p.length;q+=4)if(p[q]-p[q+2]>40)red++;
+    let qty=1,sure=true;
+    if(red>25){const d=(await dig.recognize(mask(img,left+24*s,top+2*s,24*s,21*s,6/s,100,20))).data.text.replace(/\D/g,'');qty=+d||1;sure=!!+d;}
+    const th=document.createElement('canvas');th.width=th.height=90;th.getContext('2d').drawImage(img,left,top,123*s,123*s,0,0,90,90);
+    out.push({name:best.name,qty,score,sure,thumb:th.toDataURL('image/jpeg',0.8),y:top,x:left});
+  }
+  return out.sort((a,b)=>Math.abs(a.y-b.y)<40*s?a.x-b.x:a.y-b.y);
+}
+function showFound(){
+  $('found').innerHTML=found.length?'<tr><th>화면</th><th>부품 이름 (틀리면 고치기)</th><th>수량</th><th>빼기</th></tr>'+found.map((f,n)=>'<tr class="'+(f.score<0.8||!f.sure?'no':'')+'"><td><img src="'+f.thumb+'" width="70" alt=""></td><td><input list="names" size="30" data-f="'+n+'" data-k="name" value="'+esc(f.name)+'"></td><td><input type="number" min="0" data-f="'+n+'" data-k="qty" value="'+f.qty+'"></td><td><button data-del="'+n+'">×</button></td></tr>').join(''):'';
+  $('apply').hidden=!found.length;
+}
+let queue=Promise.resolve();
+function scanFiles(files){
+  for(const file of [...files].filter(f=>f.type.startsWith('image/')))queue=queue.then(async()=>{
+    $('status').textContent='읽는 중… 첫 번째는 도구를 내려받느라 더 걸립니다.';
+    const url=URL.createObjectURL(file);
+    try{
+      const img=new Image();img.src=url;await img.decode();
+      const r=await scanImage(img);
+      for(const f of r){const i=found.findIndex(o=>o.name===f.name);if(i<0)found.push(f);else if(f.score>found[i].score)found[i]=f;}
+      showFound();$('status').textContent=r.length?`${found.length}개 읽었습니다. 붉게 표시된 줄은 꼭 확인하세요. 다른 줄도 한 번 훑어보고 '내 목록에 반영'을 누르세요.`:'부품 이름을 찾지 못했습니다. 두캇 거래소 화면 전체를 캡처해 주세요.';
+    }catch(e){$('status').textContent='읽기 실패: '+e.message;}
+    finally{URL.revokeObjectURL(url);}
+  });
+}
+
+const PARTS=[["<ARCHWING> 오도나타 프라임 설계도",45],["가라 프라임 뉴로옵틱스 설계도",45],["가라 프라임 섀시 설계도",45],["가라 프라임 설계도",100],["가라 프라임 시스템 설계도",15],["가루다 프라임 뉴로옵틱스 설계도",100],["가루다 프라임 섀시 설계도",45],["가루다 프라임 설계도",15],["가루다 프라임 시스템 설계도",65],["가우스 프라임 뉴로옵틱스 설계도",45],["가우스 프라임 섀시 설계도",15],["가우스 프라임 설계도",25],["가우스 프라임 시스템 설계도",100],["갈라틴 프라임 블레이드",15],["갈라틴 프라임 설계도",100],["갈라틴 프라임 핸들",45],["관도 프라임 블레이드",15],["관도 프라임 설계도",45],["관도 프라임 핸들",100],["군센 프라임 블레이드",100],["군센 프라임 설계도",15],["군센 프라임 핸들",45],["그람 프라임 블레이드",15],["그람 프라임 설계도",45],["그람 프라임 핸들",100],["그렌델 프라임 뉴로옵틱스 설계도",15],["그렌델 프라임 섀시 설계도",45],["그렌델 프라임 설계도",100],["그렌델 프라임 시스템 설계도",65],["글레이브 프라임 디스크",45],["글레이브 프라임 블레이드",45],["글레이브 프라임 설계도",100],["나간타카 프라임 리시버",45],["나간타카 프라임 배럴",15],["나간타카 프라임 설계도",100],["나간타카 프라임 스톡",45],["나미 스카일라 프라임 블레이드",65],["나미 스카일라 프라임 설계도",15],["나미 스카일라 프라임 핸들",45],["나이더스 프라임 뉴로옵틱스 설계도",65],["나이더스 프라임 섀시 설계도",100],["나이더스 프라임 설계도",45],["나이더스 프라임 시스템 설계도",15],["나타 프라임 뉴로옵틱스 설계도",100],["나타 프라임 섀시 설계도",100],["나타 프라임 설계도",45],["나타 프라임 시스템 설계도",15],["네크로스 프라임 뉴로옵틱스 설계도",45],["네크로스 프라임 섀시 설계도",15],["네크로스 프라임 설계도",65],["네크로스 프라임 시스템 설계도",100],["넬 프라임 리시버",45],["넬 프라임 배럴",100],["넬 프라임 설계도",15],["노바 프라임 뉴로옵틱스 설계도",15],["노바 프라임 섀시 설계도",100],["노바 프라임 설계도",45],["노바 프라임 시스템 설계도",15],["노틸러스 프라임 설계도",100],["노틸러스 프라임 세러브럼",100],["노틸러스 프라임 시스템",45],["노틸러스 프라임 카라페이스",15],["니카나 프라임 블레이드",65],["니카나 프라임 설계도",25],["니카나 프라임 힐트",100],["닉스 프라임 뉴로옵틱스 설계도",100],["닉스 프라임 섀시 설계도",65],["닉스 프라임 설계도",15],["닉스 프라임 시스템 설계도",45],["닌콘디 프라임 설계도",15],["닌콘디 프라임 체인",45],["닌콘디 프라임 핸들",100],["다이큐 프라임 그립",100],["다이큐 프라임 로워 림",45],["다이큐 프라임 설계도",15],["다이큐 프라임 스트링",15],["다이큐 프라임 어퍼 림",45],["다크라 프라임 블레이드",65],["다크라 프라임 설계도",45],["다크라 프라임 핸들",15],["데스큐브 프라임 설계도",100],["데스큐브 프라임 세레브럼",65],["데스큐브 프라임 시스템",15],["데스큐브 프라임 카라페이스",45],["데스트레자 프라임 블레이드",100],["데스트레자 프라임 설계도",45],["데스트레자 프라임 핸들",15],["듀얼 조런 프라임 블레이드",100],["듀얼 조런 프라임 설계도",45],["듀얼 조런 프라임 핸들",15],["듀얼 카마스 프라임 블레이드",100],["듀얼 카마스 프라임 설계도",15],["듀얼 카마스 프라임 핸들",45],["듀얼 케레스 프라임 블레이드",15],["듀얼 케레스 프라임 설계도",100],["듀얼 케레스 프라임 핸들",45],["라보스 프라임 뉴로옵틱스 설계도",45],["라보스 프라임 섀시 설계도",15],["라보스 프라임 설계도",45],["라보스 프라임 시스템 설계도",100],["라이노 프라임 뉴로옵틱스 설계도",45],["라이노 프라임 섀시 설계도",65],["라이노 프라임 설계도",100],["라이노 프라임 시스템 설계도",15],["라크스퍼 프라임 리시버",45],["라크스퍼 프라임 배럴",100],["라크스퍼 프라임 설계도",15],["라크스퍼 프라임 스톡",45],["래트론 프라임 리시버",15],["래트론 프라임 배럴",15],["래트론 프라임 설계도",15],["래트론 프라임 스톡",15],["레버넌트 프라임 뉴로옵틱스 설계도",45],["레버넌트 프라임 섀시 설계도",15],["레버넌트 프라임 설계도",100],["레버넌트 프라임 시스템 설계도",45],["렉스 프라임 리시버",15],["렉스 프라임 배럴",15],["렉스 프라임 설계도",25],["로키 프라임 뉴로옵틱스 설계도",15],["로키 프라임 섀시 설계도",45],["로키 프라임 설계도",15],["로키 프라임 시스템 설계도",100],["루비코 프라임 리시버",15],["루비코 프라임 배럴",25],["루비코 프라임 설계도",100],["루비코 프라임 스톡",45],["리디머 프라임 블레이드",15],["리디머 프라임 설계도",45],["리디머 프라임 핸들",100],["리퍼 프라임 블레이드",45],["리퍼 프라임 설계도",15],["리퍼 프라임 핸들",15],["림보 프라임 뉴로옵틱스 설계도",100],["림보 프라임 섀시 설계도",100],["림보 프라임 설계도",45],["림보 프라임 시스템 설계도",15],["매그 프라임 뉴로옵틱스 설계도",15],["매그 프라임 섀시 설계도",45],["매그 프라임 설계도",100],["매그 프라임 시스템 설계도",15],["매그너스 프라임 리시버",45],["매그너스 프라임 배럴",100],["매그너스 프라임 설계도",15],["매시터 프라임 블레이드",100],["매시터 프라임 설계도",45],["매시터 프라임 핸들",15],["메사 프라임 뉴로옵틱스 설계도",100],["메사 프라임 섀시 설계도",15],["메사 프라임 설계도",45],["메사 프라임 시스템 설계도",100],["미라지 프라임 뉴로옵틱스 설계도",15],["미라지 프라임 섀시 설계도",15],["미라지 프라임 설계도",100],["미라지 프라임 시스템 설계도",45],["바다르야 프라임 리시버",45],["바다르야 프라임 배럴",45],["바다르야 프라임 설계도",100],["바다르야 프라임 스톡",15],["바루크 프라임 뉴로옵틱스 설계도",65],["바루크 프라임 섀시 설계도",45],["바루크 프라임 설계도",100],["바루크 프라임 시스템 설계도",15],["바스토 프라임 리시버",15],["바스토 프라임 배럴",15],["바스토 프라임 설계도",45],["바우반 프라임 뉴로옵틱스 설계도",100],["바우반 프라임 섀시 설계도",25],["바우반 프라임 설계도",65],["바우반 프라임 시스템 설계도",100],["바자 프라임 리시버",15],["바자 프라임 배럴",45],["바자 프라임 설계도",65],["바자 프라임 스톡",100],["발리스티카 프라임 로워 림",15],["발리스티카 프라임 리시버",45],["발리스티카 프라임 설계도",100],["발리스티카 프라임 스트링",45],["발리스티카 프라임 어퍼 림",45],["발키르 프라임 뉴로옵틱스 설계도",45],["발키르 프라임 섀시 설계도",100],["발키르 프라임 설계도",15],["발키르 프라임 시스템 설계도",65],["밴쉬 프라임 뉴로옵틱스 설계도",15],["밴쉬 프라임 섀시 설계도",100],["밴쉬 프라임 설계도",45],["밴쉬 프라임 시스템 설계도",65],["버스튼 프라임 리시버",15],["버스튼 프라임 배럴",45],["버스튼 프라임 설계도",15],["버스튼 프라임 스톡",15],["베나토 프라임 블레이드",100],["베나토 프라임 설계도",45],["베나토 프라임 핸들",15],["벡티스 프라임 리시버",100],["벡티스 프라임 배럴",15],["벡티스 프라임 설계도",45],["벡티스 프라임 스톡",65],["벤카 프라임 건틀렛",100],["벤카 프라임 블레이드",15],["벤카 프라임 설계도",45],["벨록스 프라임 리시버",15],["벨록스 프라임 배럴",100],["벨록스 프라임 설계도",45],["보 프라임 설계도",15],["보 프라임 오너먼트",15],["보 프라임 핸들",45],["보루나 프라임 뉴로옵틱스 설계도",45],["보루나 프라임 섀시 설계도",45],["보루나 프라임 설계도",100],["보루나 프라임 시스템 설계도",100],["보어 프라임 리시버",15],["보어 프라임 배럴",45],["보어 프라임 설계도",15],["보어 프라임 스톡",100],["볼누스 프라임 설계도",15],["볼누스 프라임 핸들",100],["볼누스 프라임 헤드",45],["볼터 프라임 리시버",45],["볼터 프라임 배럴",15],["볼터 프라임 설계도",100],["볼터 프라임 스톡",15],["볼트 프라임 뉴로옵틱스 설계도",65],["볼트 프라임 섀시 설계도",45],["볼트 프라임 설계도",25],["볼트 프라임 시스템 설계도",45],["브래튼 프라임 리시버",45],["브래튼 프라임 배럴",15],["브래튼 프라임 설계도",25],["브래튼 프라임 스톡",25],["브롱코 프라임 리시버",15],["브롱코 프라임 배럴",25],["브롱코 프라임 설계도",15],["사로팡 프라임 블레이드",100],["사로팡 프라임 설계도",45],["사로팡 프라임 핸들",15],["새린 프라임 뉴로옵틱스 설계도",45],["새린 프라임 섀시 설계도",100],["새린 프라임 설계도",65],["새린 프라임 시스템 설계도",15],["세도 프라임 리시버",45],["세도 프라임 배럴",45],["세도 프라임 설계도",100],["세도 프라임 스톡",15],["세르노스 프라임 그립",15],["세르노스 프라임 로워 림",100],["세르노스 프라임 설계도",45],["세르노스 프라임 스트링",25],["세르노스 프라임 어퍼 림",15],["세바고스 프라임 뉴로옵틱스 설계도",15],["세바고스 프라임 섀시 설계도",100],["세바고스 프라임 설계도",45],["세바고스 프라임 시스템 설계도",15],["셰이드 프라임 설계도",45],["셰이드 프라임 세레브럼",15],["셰이드 프라임 시스템",45],["셰이드 프라임 카라페이스",100],["소마 프라임 리시버",45],["소마 프라임 배럴",15],["소마 프라임 설계도",15],["소마 프라임 스톡",100],["스커지 프라임 배럴",100],["스커지 프라임 블레이드",15],["스커지 프라임 설계도",100],["스커지 프라임 핸들",45],["스테플로스 프라임 리시버",15],["스테플로스 프라임 배럴",100],["스테플로스 프라임 설계도",45],["스테플로스 프라임 스톡",45],["스트라다바 프라임 리시버",15],["스트라다바 프라임 배럴",45],["스트라다바 프라임 설계도",100],["스트라다바 프라임 스톡",15],["스트런 프라임 리시버",15],["스트런 프라임 배럴",45],["스트런 프라임 설계도",100],["스트런 프라임 스톡",45],["스티아낙스 프라임 뉴로옵틱스 설계도",100],["스티아낙스 프라임 섀시 설계도",45],["스티아낙스 프라임 설계도",15],["스티아낙스 프라임 시스템 설계도",45],["스피라 프라임 블레이드",65],["스피라 프라임 설계도",15],["스피라 프라임 파우치",100],["시바리스 프라임 리시버",45],["시바리스 프라임 배럴",100],["시바리스 프라임 설계도",15],["시바리스 프라임 스톡",15],["시카루스 프라임 리시버",100],["시카루스 프라임 배럴",15],["시카루스 프라임 설계도",15],["시트린 프라임 뉴로옵틱스 설계도",100],["시트린 프라임 섀시 설계도",15],["시트린 프라임 설계도",100],["시트린 프라임 시스템 설계도",45],["신도 프라임 블레이드",100],["신도 프라임 설계도",45],["신도 프라임 핸들",25],["실바 & 이지스 프라임 가드",100],["실바 & 이지스 프라임 블레이드",45],["실바 & 이지스 프라임 설계도",45],["실바 & 이지스 프라임 힐트",15],["아스틸라 프라임 리시버",15],["아스틸라 프라임 배럴",100],["아스틸라 프라임 설계도",45],["아스틸라 프라임 스톡",45],["아쏘다이 프라임 리시버",45],["아쏘다이 프라임 배럴",100],["아쏘다이 프라임 설계도",15],["아카리우스 프라임 리시버",65],["아카리우스 프라임 링크",45],["아카리우스 프라임 배럴",15],["아카리우스 프라임 설계도",100],["아크매그너스 프라임 링크",45],["아크매그너스 프라임 설계도",15],["아크바스토 프라임 링크",45],["아크바스토 프라임 설계도",100],["아크볼토 프라임 리시버",100],["아크볼토 프라임 링크",45],["아크볼토 프라임 배럴",45],["아크볼토 프라임 설계도",15],["아크브롱코 프라임 링크",45],["아크브롱코 프라임 설계도",15],["아크소마티 프라임 리시버",15],["아크소마티 프라임 링크",100],["아크소마티 프라임 배럴",45],["아크소마티 프라임 설계도",15],["아크스틸레토 프라임 리시버",45],["아크스틸레토 프라임 링크",45],["아크스틸레토 프라임 배럴",25],["아크스틸레토 프라임 설계도",100],["아크자가라 프라임 리시버",45],["아크자가라 프라임 링크",45],["아크자가라 프라임 배럴",100],["아크자가라 프라임 설계도",15],["아클렉스 프라임 링크",100],["아클렉스 프라임 설계도",45],["아틀라스 프라임 뉴로옵틱스 설계도",100],["아틀라스 프라임 섀시 설계도",45],["아틀라스 프라임 설계도",15],["아틀라스 프라임 시스템 설계도",45],["아펜티스 프라임 배럴",45],["아펜티스 프라임 블레이드",100],["아펜티스 프라임 설계도",100],["아펜티스 프라임 핸들",15],["아퓨리스 프라임 리시버",100],["아퓨리스 프라임 링크",45],["아퓨리스 프라임 배럴",15],["아퓨리스 프라임 설계도",15],["알터녹스 프라임 리시버",15],["알터녹스 프라임 배럴",45],["알터녹스 프라임 설계도",100],["알터녹스 프라임 스톡",100],["애쉬 프라임 뉴로옵틱스 설계도",45],["애쉬 프라임 섀시 설계도",15],["애쉬 프라임 설계도",45],["애쉬 프라임 시스템 설계도",65],["액셀트라 프라임 리시버",45],["액셀트라 프라임 배럴",100],["액셀트라 프라임 설계도",15],["액셀트라 프라임 스톡",65],["앤카이로스 프라임 건틀렛",15],["앤카이로스 프라임 블레이드",65],["앤카이로스 프라임 설계도",15],["야렐리 프라임 뉴로옵틱스 설계도",100],["야렐리 프라임 섀시 설계도",15],["야렐리 프라임 설계도",45],["야렐리 프라임 시스템 설계도",100],["에피타프 프라임 리시버",100],["에피타프 프라임 배럴",45],["에피타프 프라임 설계도",15],["엠버 프라임 뉴로옵틱스 설계도",15],["엠버 프라임 섀시 설계도",15],["엠버 프라임 설계도",100],["엠버 프라임 시스템 설계도",45],["오공 프라임 뉴로옵틱스 설계도",15],["오공 프라임 섀시 설계도",45],["오공 프라임 설계도",100],["오공 프라임 시스템 설계도",45],["오도나타 프라임 시스템 설계도",15],["오도나타 프라임 윙 설계도",65],["오도나타 프라임 하네스 설계도",15],["오르도스 프라임 블레이드",45],["오르도스 프라임 설계도",45],["오르도스 프라임 핸들",15],["오베론 프라임 뉴로옵틱스 설계도",100],["오베론 프라임 섀시 설계도",15],["오베론 프라임 설계도",45],["오베론 프라임 시스템 설계도",65],["오키나 프라임 블레이드",15],["오키나 프라임 설계도",100],["오키나 프라임 핸들",45],["옥타비아 프라임 뉴로옵틱스 설계도",15],["옥타비아 프라임 섀시 설계도",45],["옥타비아 프라임 설계도",100],["옥타비아 프라임 시스템 설계도",15],["웜 프라임 설계도",15],["웜 프라임 세레브럼",15],["웜 프라임 시스템",45],["웜 프라임 카라페이스",15],["위습 프라임 뉴로옵틱스 설계도",45],["위습 프라임 섀시 설계도",65],["위습 프라임 설계도",100],["위습 프라임 시스템 설계도",15],["유포나 프라임 리시버",100],["유포나 프라임 배럴",45],["유포나 프라임 설계도",15],["이나로스 프라임 뉴로옵틱스 설계도",100],["이나로스 프라임 섀시 설계도",45],["이나로스 프라임 설계도",45],["이나로스 프라임 시스템 설계도",15],["이바라 프라임 뉴로옵틱스 설계도",15],["이바라 프라임 섀시 설계도",100],["이바라 프라임 설계도",45],["이바라 프라임 시스템 설계도",45],["이쿼녹스 프라임 뉴로옵틱스 설계도",45],["이쿼녹스 프라임 섀시 설계도",15],["이쿼녹스 프라임 설계도",45],["이쿼녹스 프라임 시스템 설계도",100],["자이어 프라임 뉴로옵틱스 설계도",100],["자이어 프라임 섀시 설계도",45],["자이어 프라임 설계도",45],["자이어 프라임 시스템 설계도",15],["자일락 프라임 리시버",45],["자일락 프라임 배럴",15],["자일락 프라임 설계도",100],["자쿠 프라임 뉴로옵틱스 설계도",15],["자쿠 프라임 섀시 설계도",45],["자쿠 프라임 설계도",100],["자쿠 프라임 시스템 설계도",45],["자크티 프라임 리시버",15],["자크티 프라임 배럴",45],["자크티 프라임 설계도",100],["제갈 프라임 그립",15],["제갈 프라임 리시버",45],["제갈 프라임 배럴",100],["제갈 프라임 설계도",45],["제갈 프라임 스트링",15],["제피르 프라임 뉴로옵틱스 설계도",15],["제피르 프라임 섀시 설계도",25],["제피르 프라임 설계도",65],["제피르 프라임 시스템 설계도",100],["카바사 프라임 칼라 밴드",45],["카바사 프라임 칼라 버클",65],["카바사 프라임 쿠브로 칼라 설계도",45],["칼리반 프라임 뉴로옵틱스 설계도",100],["칼리반 프라임 섀시 설계도",15],["칼리반 프라임 설계도",45],["칼리반 프라임 시스템 설계도",100],["캐리스트 프라임 블레이드",100],["캐리스트 프라임 설계도",15],["캐리스트 프라임 핸들",45],["캐리어 프라임 설계도",15],["캐리어 프라임 세레브럼",65],["캐리어 프라임 시스템",15],["캐리어 프라임 카라페이스",15],["케스트렐 프라임 그립",100],["케스트렐 프라임 블레이드",15],["케스트렐 프라임 설계도",45],["코가케 프라임 건틀렛",100],["코가케 프라임 부츠",15],["코가케 프라임 설계도",45],["코라 프라임 뉴로옵틱스 설계도",100],["코라 프라임 섀시 설계도",45],["코라 프라임 설계도",65],["코라 프라임 시스템 설계도",15],["코루펠 프라임 리시버",100],["코루펠 프라임 설계도",15],["코루펠 프라임 스톡",15],["코루펠 프라임 핸들",45],["코르바스 프라임 리시버",15],["코르바스 프라임 배럴",100],["코르바스 프라임 설계도",45],["코르바스 프라임 스톡",15],["코린트 프라임 리시버",45],["코린트 프라임 배럴",100],["코린트 프라임 설계도",15],["코린트 프라임 스톡",100],["코브라 & 크레인 프라임 가드",100],["코브라 & 크레인 프라임 블레이드",45],["코브라 & 크레인 프라임 설계도",45],["코브라 & 크레인 프라임 힐트",15],["콤프렛사 프라임 리시버",45],["콤프렛사 프라임 배럴",100],["콤프렛사 프라임 설계도",15],["콰서스 프라임 블레이드",100],["콰서스 프라임 설계도",45],["콰서스 프라임 핸들",15],["크로넨 프라임 블레이드",100],["크로넨 프라임 설계도",15],["크로넨 프라임 핸들",45],["크로마 프라임 뉴로옵틱스 설계도",100],["크로마 프라임 섀시 설계도",25],["크로마 프라임 설계도",15],["크로마 프라임 시스템 설계도",65],["타츠 프라임 블레이드",45],["타츠 프라임 설계도",15],["타츠 프라임 핸들",100],["테노라 프라임 리시버",100],["테노라 프라임 배럴",100],["테노라 프라임 설계도",15],["테노라 프라임 스톡",45],["텟코 프라임 건틀렛",15],["텟코 프라임 블레이드",100],["텟코 프라임 설계도",45],["트럼나 프라임 리시버",100],["트럼나 프라임 배럴",100],["트럼나 프라임 설계도",15],["트럼나 프라임 스톡",45],["트리니티 프라임 뉴로옵틱스 설계도",25],["트리니티 프라임 섀시 설계도",45],["트리니티 프라임 설계도",45],["트리니티 프라임 시스템 설계도",15],["티그리스 프라임 리시버",45],["티그리스 프라임 배럴",45],["티그리스 프라임 설계도",100],["티그리스 프라임 스톡",15],["티버론 프라임 리시버",15],["티버론 프라임 배럴",65],["티버론 프라임 설계도",25],["티버론 프라임 스톡",100],["티타니아 프라임 뉴로옵틱스 설계도",45],["티타니아 프라임 섀시 설계도",15],["티타니아 프라임 설계도",45],["티타니아 프라임 시스템 설계도",100],["티페도 프라임 설계도",15],["티페도 프라임 오너먼트",45],["티페도 프라임 핸들",100],["파이라나 프라임 리시버",45],["파이라나 프라임 배럴",15],["파이라나 프라임 설계도",100],["판데로 프라임 리시버",100],["판데로 프라임 배럴",45],["판데로 프라임 설계도",15],["판타즈마 프라임 리시버",15],["판타즈마 프라임 배럴",100],["판타즈마 프라임 설계도",45],["판타즈마 프라임 스톡",65],["패리스 프라임 그립",45],["패리스 프라임 로워 림",15],["패리스 프라임 설계도",15],["패리스 프라임 스트링",15],["패리스 프라임 어퍼 림",25],["팬서라 프라임 리시버",100],["팬서라 프라임 배럴",100],["팬서라 프라임 설계도",15],["팬서라 프라임 스톡",45],["팽 프라임 블레이드",15],["팽 프라임 설계도",15],["팽 프라임 핸들",25],["팽골린 프라임 블레이드",45],["팽골린 프라임 설계도",100],["팽골린 프라임 핸들",15],["펄민 프라임 리시버",100],["펄민 프라임 배럴",15],["펄민 프라임 설계도",45],["펄민 프라임 스톡",45],["페리게일 프라임 리시버",45],["페리게일 프라임 배럴",100],["페리게일 프라임 설계도",15],["페리게일 프라임 스톡",15],["프레거 프라임 설계도",65],["프레거 프라임 핸들",65],["프레거 프라임 헤드",15],["프로스트 프라임 뉴로옵틱스 설계도",15],["프로스트 프라임 섀시 설계도",15],["프로스트 프라임 설계도",100],["프로스트 프라임 시스템 설계도",45],["프로티아 프라임 뉴로옵틱스 설계도",45],["프로티아 프라임 섀시 설계도",100],["프로티아 프라임 설계도",15],["프로티아 프라임 시스템 설계도",100],["하이드로이드 프라임 뉴로옵틱스 설계도",45],["하이드로이드 프라임 섀시 설계도",15],["하이드로이드 프라임 설계도",45],["하이드로이드 프라임 시스템 설계도",100],["해로우 프라임 뉴로옵틱스 설계도",45],["해로우 프라임 섀시 설계도",15],["해로우 프라임 설계도",45],["해로우 프라임 시스템 설계도",100],["헬리오스 프라임 설계도",45],["헬리오스 프라임 세레브럼",100],["헬리오스 프라임 시스템",45],["헬리오스 프라임 카라페이스",15],["히스트릭스 프라임 리시버",100],["히스트릭스 프라임 배럴",15],["히스트릭스 프라임 설계도",45],["히코우 프라임 설계도",15],["히코우 프라임 스타즈",15],["히코우 프라임 파우치",15],["힐드린 프라임 뉴로옵틱스 설계도",45],["힐드린 프라임 섀시 설계도",45],["힐드린 프라임 설계도",100],["힐드린 프라임 시스템 설계도",15]];
+const SAMPLE={"updated":null,"items":[]};
+const $=id=>document.getElementById(id);
+// 세트 최저 판매가 (저장해 둔 값)
+let SETP={};
+let DATA, own={}, price={}, setp={};
+const bare=n=>n.replace(/ 설계도$|\s/g,'');
+function full(stored){
+  const by=new Map(stored.items.map(i=>[bare(i.name),i]));
+  return {updated:stored.updated,sets:stored.sets,arcanes:stored.arcanes,mods:stored.mods,items:PARTS.map(([name,ducats])=>({name,ducats,price:by.get(bare(name))?.price??null}))};
+}
+const load=(k)=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=id=>Math.max(0,+$(id).value||0);
+function rows(){
+  const by=Object.fromEntries(DATA.items.map(i=>[i.name,i]));
+  return Object.entries(own).filter(([s])=>by[s]).map(([s,q])=>{
+    const i={...by[s]}; i.price=price[s]??i.price; const spare=Math.max(0,q-num('keep')), ratio=i.price?i.ducats/i.price:null;
+    const verdict=ratio===null?'가격확인':!spare?'보관':ratio>=(+$('th').value||10)?'두캇':'플래티넘';
+    return {...i,qty:q,spare,ratio,verdict};});
+}
+const table=(el,head,body)=>{$(el).innerHTML='<tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+(body.join('')||'<tr><td colspan="'+head.length+'">없음</td></tr>')};
+const tr=(cells,cls='')=>'<tr class="'+cls+'">'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>';
+function render(){
+  const r=rows(), goal=Math.max(0,num('mods')*num('cost')-num('have'));
+  let got=0; const pick=[];
+  // 1플당 두캇이 높은 것부터, 목표를 채울 만큼만
+  for(const p of r.filter(x=>x.verdict==='두캇').sort((a,b)=>b.ratio-a.ratio||b.ducats-a.ducats)){
+    const n=Math.min(p.spare,Math.ceil((goal-got)/p.ducats));
+    if(n>0){pick.push({...p,n});got+=n*p.ducats;}
+  }
+  $('sum').textContent=goal===0?'지금 두캇으로 충분합니다':got>=goal?`${got}두캇 담기 (필요 ${goal})`:`${got}두캇뿐입니다. ${goal-got}두캇 부족`;
+  table('pick',['부품','담을 개수','두캇','플(개당)','1플당'],pick.map(p=>tr([esc(p.name),p.n,p.n*p.ducats,p.price,p.ratio.toFixed(1)],'ok')));
+  table('plat',['부품','여분','플(개당)','1플당'],r.filter(x=>x.verdict==='플래티넘').sort((a,b)=>b.price-a.price).map(p=>tr([esc(p.name),p.spare,p.price,p.ratio.toFixed(1)],'no')));
+  table('inv',['부품','보유','두캇','플','판정'],r.map(p=>tr([esc(p.name),'<input type="number" min="0" data-s="'+esc(p.name)+'" value="'+p.qty+'">',p.ducats,'<input type="number" min="0" placeholder="직접 입력" data-p="'+esc(p.name)+'" value="'+(p.price??'')+'">',p.verdict])));
+  const sets={};
+  for(const i of DATA.items){const k=i.name.split(' 프라임')[0];(sets[k]??=[]).push(i);}
+  const sq=$('setq').value.trim();
+  table('sets',['세트','가진 부품','세트 가격(플)'],Object.entries(sets).filter(([k])=>k.includes(sq))
+    .map(([k,a])=>[k,a.length,a.filter(i=>own[i.name]>0).length,setp[k]??SETP[k]])
+    .sort((x,y)=>(y[2]>0)-(x[2]>0)||(y[3]||0)-(x[3]||0))
+    .map(([k,n,c,v])=>tr([esc(k),c+' / '+n+'종'+(c===n?' ✅':''),'<input type="number" min="0" placeholder="직접 입력" data-set="'+esc(k)+'" value="'+(v??'')+'">'])));
+}
+function init(){
+  $('stamp').textContent=DATA.updated?'가격 갱신: '+new Date(DATA.updated).toLocaleString('ko-KR'):'아직 시세를 받기 전입니다. 자동 갱신이 한 번 돌면 가격이 채워집니다.';
+  SETP=DATA.sets||{};
+  ranked.forEach(drawRanked);
+  $('names').innerHTML=DATA.items.map(i=>'<option value="'+esc(i.name)+'">').join('');
+  render();
+}
+DATA=full(SAMPLE);
+own=load('wf_own2')||own; price=load('wf_price')||{}; setp=load('wf_setp')||{};
+const st=load('wf_set')||{};
+for(const k of ['mods','cost','have','keep','th']){if(st[k]!==undefined)$(k).value=st[k];$(k).oninput=()=>{st[k]=$(k).value;save('wf_set',st);render();};}
+$('inv').onchange=e=>{const d=e.target.dataset;
+  if(d.s){own[d.s]=Math.max(0,+e.target.value||0);save('wf_own2',own);}
+  else if(d.p){const v=+e.target.value;if(v>0)price[d.p]=v;else delete price[d.p];save('wf_price',price);}
+  render();};
+$('add').onclick=()=>{const i=DATA.items.find(x=>x.name===$('q').value.trim());if(!i)return;own[i.name]=(own[i.name]||0)+1;save('wf_own2',own);$('q').value='';render();};
+$('sets').onchange=e=>{const k=e.target.dataset.set;if(!k)return;const v=+e.target.value;if(v>0)setp[k]=v;else delete setp[k];save('wf_setp',setp);render();};
+$('file').onchange=e=>{scanFiles(e.target.files);e.target.value='';};
+document.addEventListener('paste',e=>scanFiles(e.clipboardData.files));
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('drop',e=>{e.preventDefault();scanFiles(e.dataTransfer.files);});
+$('found').onchange=e=>{const d=e.target.dataset;if(d.f===undefined)return;found[d.f][d.k]=d.k==='qty'?Math.max(0,+e.target.value||0):e.target.value.trim();found[d.f].score=1;found[d.f].sure=true;showFound();};
+$('found').onclick=e=>{if(e.target.dataset.del!==undefined){found.splice(+e.target.dataset.del,1);showFound();}};
+$('apply').onclick=()=>{let n=0;for(const f of found)if(DATA.items.some(i=>i.name===f.name)){own[f.name]=f.qty;n++;}save('wf_own2',own);found=[];showFound();render();$('status').textContent=n+'개를 내 목록에 반영했습니다. 가격이 빈 부품은 아래 표에 직접 입력해야 추천에 들어갑니다.';};
+$('clear').onclick=()=>{if(!confirm('내 부품 목록을 모두 지울까요?'))return;own={};save('wf_own2',own);render();};
+$('copy').onclick=async()=>{
+  const t=[['부품','보유','여분','두캇','플','1플당두캇','판정'],...rows().map(p=>[p.name,p.qty,p.spare,p.ducats,p.price??'',p.ratio?p.ratio.toFixed(1):'',p.verdict])].map(l=>l.join('\t')).join('\n');
+  try{await navigator.clipboard.writeText(t);$('copy').textContent='복사됨';}catch(e){$('copy').textContent='복사 실패';}
+};
+// 아케인·모드
+const ranked=['arc','mod'], mine={arc:load('wf_arc')||{},mod:load('wf_mod')||{}};
+const val=v=>v??'-';
+const need=m=>(m+1)*(m+2)/2;                       // 풀랭 1개에 필요한 0랭 개수
+const sold=x=>(x.v0||0)+(x.vm||0);                 // 최근 7일 거래량
+const badge=x=>sold(x)>=70?'🔥 잘 팔림':sold(x)>=14?'보통':'안 팔림';
+function drawRanked(k){
+  const list=(k==='arc'?DATA.arcanes:DATA.mods)||[], o=mine[k], q=$(k+'q').value.trim().replace(/\s/g,''), s=$(k+'sort').value;
+  const key={vol:sold,pm:x=>x.pm||0,p0:x=>x.p0||0,own:x=>(o[x.n]||0)*1e6+sold(x)}[s];
+  const hit=list.filter(x=>x.n.replace(/\s/g,'').includes(q)).sort((a,b)=>key(b)-key(a));
+  const shown=hit.filter((x,i)=>i<60||o[x.n]>0);
+  table(k+'list',['이름',k==='arc'?'보유':'여분','0랭(플)','풀랭(플)','7일 판매 0랭/풀랭','판매'],shown.map(x=>tr([esc(x.n),'<input type="number" min="0" data-r="'+esc(x.n)+'" value="'+(o[x.n]||'')+'">',val(x.p0),val(x.pm),val(x.v0)+' / '+val(x.vm),badge(x)],sold(x)>=70?'ok':'')));
+  $(k+'more').textContent=hit.length>shown.length?`${hit.length}개 중 ${shown.length}개 표시. 나머지는 이름으로 검색하세요.`:'';
+  const have=list.filter(x=>o[x.n]>0);
+  if(k==='arc'){
+    const rec=have.map(x=>{const nd=need(x.m),sets=Math.floor(o[x.n]/nd),sell=sets-1;
+      const asMax=(x.pm||0)*sell, asZero=(x.p0||0)*sell*nd;return {x,nd,sets,sell,asMax,asZero};}).filter(r=>r.sets>=2)
+      .sort((a,b)=>Math.max(b.asMax,b.asZero)-Math.max(a.asMax,a.asZero));
+    table('arcrec',['아케인','보유 세트','팔 세트','풀랭으로 팔면','낱장으로 팔면','판매'],rec.map(r=>tr([esc(r.x.n)+' <span class="sub">('+r.nd+'개=1세트)</span>',r.sets,r.sell,r.x.pm?r.asMax+'플':'-',r.x.p0?r.asZero+'플':'-',badge(r.x)],'ok')));
+  }else{
+    table('modrec',['내 여분 모드','개수','0랭(플)','0랭 합계','풀랭(플)','판매'],have.sort((a,b)=>(b.p0||0)*o[b.n]-(a.p0||0)*o[a.n]).map(x=>tr([esc(x.n),o[x.n],val(x.p0),x.p0?x.p0*o[x.n]:'-',val(x.pm),badge(x)])));
+  }
+}
+for(const k of ranked){
+  $(k+'q').oninput=$(k+'sort').onchange=()=>drawRanked(k);
+  $(k+'list').onchange=e=>{const n=e.target.dataset.r;if(n===undefined)return;const v=Math.floor(+e.target.value);if(v>0)mine[k][n]=v;else delete mine[k][n];save('wf_'+k,mine[k]);drawRanked(k);};
+}
+const show=t=>{for(const b of document.querySelectorAll('nav button')){b.classList.toggle('on',b.dataset.t===t);$('t-'+b.dataset.t).hidden=b.dataset.t!==t;}};
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>show(b.dataset.t);
+show('part');
+$('setq').oninput=render;
+init();
+fetch('prices.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.items){DATA=full(d);init();}}).catch(()=>{});
+</script></body></html>
