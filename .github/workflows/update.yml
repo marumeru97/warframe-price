@@ -20,10 +20,11 @@ jobs:
       - run: |
           if [ "${{ github.event_name }}" = "push" ] && curl -sfo prices.json https://marumeru97.github.io/warframe-price/prices.json; then
             echo "기존 시세 사용"
+            curl -sf --retry 3 -o history.json https://marumeru97.github.io/warframe-price/history.json || true
           else
             python3 update_prices.py
           fi
-      - run: mkdir public && cp index.html prices.json public/
+      - run: mkdir public && cp index.html prices.json public/ && { cp history.json public/ 2>/dev/null || true; }
       - uses: actions/upload-pages-artifact@v5
         with:
           path: public
