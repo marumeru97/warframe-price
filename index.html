@@ -143,7 +143,7 @@ caption.ok{background:#103322;color:#6fe0a4;border-left:4px solid #3ecf8e}
 <button id="apply" class="main" hidden>내 목록에 반영</button></section>
 <div class="empty" id="guide">부품을 읽거나 아래 <b>내 부품</b>에서 추가하면 추천이 나옵니다.</div>
 <section class="res"><h2>지금 담을 부품</h2><div class="big" id="sum"></div><table id="pick"></table></section>
-<section class="res"><h2>플래티넘으로 팔 여분</h2><div class="sub">종합점수 높은 순입니다(가격 40% · 판매량 35% · 시기 25%). '지금 팔까'는 최근 7일 거래가가 90일 거래가보다 10% 이상 높으면 지금 팔기, 10% 이상 낮으면 기다리기입니다. 앞으로 오를지를 맞히는 것은 아니니 참고만 하세요.</div><div class="bars" id="platbars"></div><table id="plat"></table></section>
+<section class="res"><h2>플래티넘으로 팔 여분</h2><div class="sub">종합점수 높은 순입니다(가격 40% · 판매량 35% · 시기 25%). '지금 팔까'는 최근 7일 거래가가 90일 거래가보다 10% 이상 높으면 지금 팔기, 10% 이상 낮으면 기다리기입니다(차이가 3플 미만이면 평소 가격). 앞으로 오를지를 맞히는 것은 아니니 참고만 하세요.</div><div class="bars" id="platbars"></div><table id="plat"></table></section>
 <section><h2>내 부품</h2>
 <input id="q" list="names" placeholder="부품 이름 검색" size="28"><datalist id="names"></datalist> <button id="add">추가</button>
 <label><input type="checkbox" id="duponly"> 중복만</label> <button id="copy">엑셀에 붙여넣게 복사</button>
@@ -410,7 +410,7 @@ function rows(){
     return {...i,qty:q,spare,ratio,verdict};});
 }
 // 지금 팔까: 최근 7일 거래가를 90일 거래가와 비교
-const trend=(s,a)=>s&&a?s/a:null;
+const trend=(s,a)=>s&&a?(Math.abs(s-a)<3?1:s/a):null; // 3플 미만 차이는 흔들림으로 보고 평소 가격
 function timing(s,a){const r=trend(s,a);if(r===null)return '<span class="sub">자료 부족</span>';
   const d=Math.round((r-1)*100), [c,t]=r>=1.1?['good','지금 팔기']:r<=0.9?['low','기다리기']:['mid','평소 가격'];
   return '<em class="pill '+c+'" title="최근 7일 '+s+'플 / 90일 '+a+'플">'+t+'</em> <small>'+(d>0?'+':'')+d+'%</small>';}
