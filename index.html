@@ -64,7 +64,7 @@ td:first-child{padding-left:12px}tr:hover td{background:#ffffff08}
 <section class="res"><h2>플래티넘으로 팔 여분</h2><div class="bars" id="platbars"></div><table id="plat"></table></section>
 <section><h2>내 부품</h2>
 <input id="q" list="names" placeholder="부품 이름 검색" size="28"><datalist id="names"></datalist> <button id="add">추가</button>
-<button id="copy">엑셀에 붙여넣게 복사</button>
+<label><input type="checkbox" id="duponly"> 중복만</label> <button id="copy">엑셀에 붙여넣게 복사</button>
 <table id="inv"></table><button id="clear">내 부품 모두 지우기</button></section>
 <section data-closed><h2>세트 가격 전체</h2><input id="setq" placeholder="세트 검색" size="20"><div class="bars" id="setbars"></div><table id="sets"></table></section>
 <section data-closed><h2>설정</h2>
@@ -75,12 +75,13 @@ td:first-child{padding-left:12px}tr:hover td{background:#ffffff08}
 <label>기준(1플당 두캇) <input type="number" id="th" value="10" min="1"></label><div class="sub">수량과 가격은 이 브라우저에만 저장됩니다.</div></section>
 </div>
 <div id="t-arc" hidden>
+<section><h2>보스퍼 뽑기 순위</h2><div class="sub">지금 시세로 계산한 <b>평균값</b>입니다. 한두 번 뽑으면 크게 다를 수 있고, 묶음마다 크레딧 5만이 듭니다.</div><div class="bars" id="packbars"></div><table id="packs"></table></section>
 <section><h2>팔 아케인 추천</h2><div class="sub">보유 칸에 <b>0랭 낱장 개수</b>를 넣으세요(풀랭 1개 = 5랭 기준 21개). 2세트 이상 가진 것만 추천하고 1세트는 남깁니다.</div><table id="arcrec"></table></section>
-<section><input id="arcq" placeholder="이름 검색" size="20"> <select id="arcsort"><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select><div class="bars" id="arcbars"></div><table id="arclist"></table><div class="sub" id="arcmore"></div><button id="arcbtn">더 보기</button></section>
+<section><input id="arcq" placeholder="이름 검색" size="20"> <select id="arcf"><option value="">전체</option><option value="dup">중복만 (2개 이상)</option><option value="none">없는 것만</option></select> <select id="arcsort"><option value="money">돈 되는 순 (가격×판매량)</option><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select><div class="bars" id="arcbars"></div><table id="arclist"></table><div class="sub" id="arcmore"></div><button id="arcbtn">더 보기</button></section>
 </div>
 <div id="t-mod" hidden>
 <section><h2>중복 모드</h2><div class="sub">여분 칸에 팔 수 있는 <b>0랭 개수</b>를 넣으세요. 풀랭 가격은 강화 비용(엔도·크레딧)을 빼지 않은 값입니다.</div><table id="modrec"></table></section>
-<section><input id="modq" placeholder="이름 검색" size="20"> <select id="modsort"><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select><div class="bars" id="modbars"></div><table id="modlist"></table><div class="sub" id="modmore"></div><button id="modbtn">더 보기</button></section>
+<section><input id="modq" placeholder="이름 검색" size="20"> <select id="modf"><option value="">전체</option><option value="dup">중복만 (2개 이상)</option><option value="none">없는 것만</option></select> <select id="modsort"><option value="money">돈 되는 순 (가격×판매량)</option><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select><div class="bars" id="modbars"></div><table id="modlist"></table><div class="sub" id="modmore"></div><button id="modbtn">더 보기</button></section>
 </div>
 </main>
 <script>
@@ -295,7 +296,7 @@ function render(){
   $('sum').textContent=goal===0?'지금 두캇으로 충분합니다':got>=goal?`${got}두캇 담기 (필요 ${goal})`:`${got}두캇뿐입니다. ${goal-got}두캇 부족`;
   table('pick',['부품','담을 개수','두캇','플(개당)','1플당'],pick.map(p=>tr([esc(p.name),p.n,p.n*p.ducats,p.price,p.ratio.toFixed(1)],'ok')));
   table('plat',['부품','여분','플(개당)','1플당'],r.filter(x=>x.verdict==='플래티넘').sort((a,b)=>b.price-a.price).map(p=>tr([esc(p.name),p.spare,p.price,p.ratio.toFixed(1)],'no')));
-  table('inv',['부품','보유','두캇','플','판정'],r.map(p=>tr([esc(p.name),'<input type="number" min="0" data-s="'+esc(p.name)+'" value="'+p.qty+'">',p.ducats,'<input type="number" min="0" placeholder="직접 입력" data-p="'+esc(p.name)+'" value="'+(p.price??'')+'">',p.verdict])));
+  table('inv',['부품','보유','두캇','플','판정'],r.filter(p=>!$('duponly').checked||p.qty>1).map(p=>tr([esc(p.name),'<input type="number" min="0" data-s="'+esc(p.name)+'" value="'+p.qty+'">',p.ducats,'<input type="number" min="0" placeholder="직접 입력" data-p="'+esc(p.name)+'" value="'+(p.price??'')+'">',p.verdict])));
   for(const e of document.querySelectorAll('.res'))e.hidden=!r.length;
   const sell=r.filter(x=>x.verdict==='플래티넘'&&x.spare>0);
   $('k1').textContent=got.toLocaleString();$('k1s').textContent=goal?'필요 '+goal.toLocaleString()+'두캇':'지금 두캇으로 충분';
@@ -343,6 +344,27 @@ $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(t);$('copy').textContent='복사됨';}catch(e){$('copy').textContent='복사 실패';}
 };
 // 아케인·모드
+const VOS={"아케인가디언":21,"아케인어벤저":28,"아케인더블백":24,"아케인레지스턴스":21,"아케인아이스":14,"아케인웜스":14,"아케인이지스":28,"아케인그레이스":98,"아케인블레싱":22,"아케인배리어":98,"아케인이스케이피스트":84,"아케인널리파이어":14,"아케인퍼시스턴스":24,"아케인트러큘런스":24,"아케인힐링":21,"아케인엑스퍼티즈":24,"아케인디플렉션":21,"아케인어질리티":21,"아케인판타즘":21,"아케인서컴벤트":24,"아케인핫샷":84,"아케인아이스스톰":24,"아케인벨리코스":24,"아케인파워램프":24,"아케인카미사도":24,"아케인피스톨리어":20,"아킴보슬립샷":24,"아케인탱커":20,"밀리포티피케이션":18,"세컨더리서지":24,"엑소디아브레이브":24,"시오럼인펙션":24,"밀리익스포저":24,"엑소디아발러":18,"밀리다우티":24,"프라이머리불워크":24,"밀리어플릭션즈":24,"팍스소어":36,"엑소디아마이트":24,"아케인얼티메이텀":28,"아케인퓨리":28,"아케인프리시젼":28,"아케인벨로시티":21,"아케인템포":14,"아케인모멘텀":14,"엑소디아헌트":24,"아케인바디가드":20,"아케인빅토리":21,"밀리어시밀레이션":24,"밀리애니모시티":24,"아케인트리커리":21,"아케인레이지":28,"아케인액셀러레이션":21,"롱보우샤프샷":84,"아케인배터리":24,"밀리리탈리에이션":18,"아케인블레이드차저":20,"밀리인플루언스":24,"아케인스트라이크":21,"세컨더리아웃버스트":24,"프라이머리오버차지":24,"시오럼컨테이젼":24,"세컨더리포티파이어":24,"밀리크레센도":84,"몰트어그먼티드":22,"프라이머리프로스트바이트":22,"프라이머리머시리스":20,"프라이머리덱스터리티":20,"프라이머리데드헤드":20,"프라이머리플레이티드라운드":24,"아케인프라이머리차저":20,"프라이머리익질러레이트":24,"프라이머리블라이트":24,"프라이머리옵스트럭트":24,"밀리볼텍스":24,"세컨더리이레디에이트":24,"밀리듀플리케이트":84,"세컨더리크라이오제닉":24,"세컨더리킨쉽":24,"세컨더리에너베이트":24,"캐스케디아플레어":22,"세컨더리머시리스":20,"세컨더리덱스터리티":20,"세컨더리데드헤드":20,"세컨더리쉬버":84,"컨정션볼티지":22,"팍스시커":36,"샷건벤데타":24,"프라이머리디빌리테이트":24,"프라이머리크럭스":24,"엑소디아트라이엄프":18,"엑소디아포스":24,"시오럼디멀센트":24,"버츄오스템포":12,"버츄오스섀도우":24,"버츄오스스트라이크":18,"버츄오스퓨리":18,"버츄오스널":12,"버츄오스고스트":24,"버츄오스서지":12,"버츄오스포지":18,"버츄오스스파이크":12,"버츄오스트로잔":18,"마구스허스크":12,"마구스파이어월":12,"마구스엘리베이트":24,"마구스노리쉬":24,"마구스리플레니쉬":18,"마구스리페어":18,"마구스비거":12,"아케인리퍼":84,"마구스멜트":24,"마구스액셀러런트":12,"마구스드라이브":12,"마구스클라우드":18,"마구스글리치":18,"마구스디스트럭트":24,"마구스어노말리":12,"마구스리버트":24,"마구스오버로드":12,"마구스케이던스":18,"마구스락다운":24,"아케인컨센트레이션":24,"아케인스컬프터":24,"아케인유니버설폴아웃":84,"아케인임페터스":24,"아케인크리퍼스큘러":24,"팍스차지":36,"레지듀얼보일스":24,"프라이머리컴프레션":24,"팍스볼트":36,"세컨더리인컴버":24,"밀리커린":24,"아케인콘시퀀스":14,"아케인아라크네":28,"아케인에너자이즈":98,"몰트리컨스트럭트":22,"아케인인텐션":18,"레지듀얼말로도어":24,"레지듀얼쇼크":24,"아케인라이즈":22,"아케인스테드패스트":24,"아케인어웨이크닝":21,"아케인펄스":28,"아케인이럽션":21,"레지듀얼바이레미아":24,"이터널온슬로트":22,"이터널로지스틱스":22,"이머전스디시페이트":22,"이머전스세이비어":22,"이머전스리뉴드":22,"이터널이라디케이트":22,"프랙탈라이즈드리셋":22,"캐스케디아오버차지":22,"캐스케디아어큐러시":22,"캐스케디아임파워드":22,"몰트비거":22,"몰트이피션시":22,"지드-안하라스":24,"지드-안우스코스":24,"지드-안아시르":24,"지드-안세크-일":24,"지드-안오스보크":24};
+const PACKS=[{"n":"카비아 아케인 컬렉션","w":[{"COMMON":0,"UNCOMMON":0.45,"RARE":0.5,"LEGENDARY":0.05},{"COMMON":0,"UNCOMMON":0.45,"RARE":0.5,"LEGENDARY":0.05},{"COMMON":0,"UNCOMMON":0.45,"RARE":0.5,"LEGENDARY":0.05}],"i":[["밀리애니모시티","RARE"],["밀리크레센도","LEGENDARY"],["밀리듀플리케이트","LEGENDARY"],["밀리익스포저","RARE"],["밀리포티피케이션","UNCOMMON"],["밀리인플루언스","RARE"],["밀리리탈리에이션","UNCOMMON"],["밀리볼텍스","RARE"],["아케인아이스스톰","RARE"],["아케인배터리","RARE"],["세컨더리서지","RARE"],["세컨더리포티파이어","RARE"],["밀리어플릭션즈","RARE"]]},{"n":"오스트론 아케인 컬렉션","w":[{"COMMON":0.6,"UNCOMMON":0.3,"RARE":0.1,"LEGENDARY":0},{"COMMON":0.6,"UNCOMMON":0.3,"RARE":0.1,"LEGENDARY":0},{"COMMON":0.6,"UNCOMMON":0.3,"RARE":0.1,"LEGENDARY":0}],"i":[["엑소디아브레이브","RARE"],["엑소디아포스","RARE"],["엑소디아헌트","RARE"],["엑소디아마이트","RARE"],["엑소디아트라이엄프","UNCOMMON"],["엑소디아발러","UNCOMMON"],["마구스케이던스","UNCOMMON"],["마구스클라우드","UNCOMMON"],["마구스엘리베이트","RARE"],["마구스허스크","COMMON"],["마구스노리쉬","RARE"],["마구스리플레니쉬","UNCOMMON"],["마구스비거","COMMON"],["버츄오스퓨리","UNCOMMON"],["버츄오스고스트","RARE"],["버츄오스널","COMMON"],["버츄오스섀도우","RARE"],["버츄오스스트라이크","UNCOMMON"],["버츄오스템포","COMMON"]]},{"n":"두비리 아케인 컬렉션","w":[{"COMMON":0,"UNCOMMON":0.45,"RARE":0.5,"LEGENDARY":0.05},{"COMMON":0,"UNCOMMON":0.45,"RARE":0.5,"LEGENDARY":0.05},{"COMMON":0,"UNCOMMON":0.45,"RARE":0.5,"LEGENDARY":0.05}],"i":[["아킴보슬립샷","RARE"],["아케인인텐션","UNCOMMON"],["아케인파워램프","RARE"],["아케인리퍼","LEGENDARY"],["롱보우샤프샷","LEGENDARY"],["샷건벤데타","RARE"],["프라이머리블라이트","RARE"],["프라이머리익질러레이트","RARE"],["프라이머리옵스트럭트","RARE"],["세컨더리아웃버스트","RARE"],["세컨더리쉬버","LEGENDARY"],["마구스어그레스","UNCOMMON"]]},{"n":"솔라리스 아케인 컬렉션","w":[{"COMMON":0.6,"UNCOMMON":0.3,"RARE":0.1,"LEGENDARY":0},{"COMMON":0.6,"UNCOMMON":0.3,"RARE":0.1,"LEGENDARY":0},{"COMMON":0.6,"UNCOMMON":0.3,"RARE":0.1,"LEGENDARY":0}],"i":[["팍스볼트","RARE"],["팍스차지","RARE"],["팍스시커","RARE"],["팍스소어","RARE"],["마구스액셀러런트","COMMON"],["마구스어노말리","COMMON"],["마구스디스트럭트","RARE"],["마구스드라이브","COMMON"],["마구스파이어월","COMMON"],["마구스글리치","UNCOMMON"],["마구스락다운","RARE"],["마구스멜트","RARE"],["마구스오버로드","COMMON"],["마구스리페어","UNCOMMON"],["마구스리버트","RARE"],["버츄오스포지","UNCOMMON"],["버츄오스스파이크","COMMON"],["버츄오스서지","COMMON"],["버츄오스트로잔","UNCOMMON"]]},{"n":"홀바니아 아케인 컬렉션","w":[{"COMMON":0,"UNCOMMON":0,"RARE":0.95,"LEGENDARY":0.05},{"COMMON":0,"UNCOMMON":0,"RARE":0.95,"LEGENDARY":0.05},{"COMMON":0,"UNCOMMON":0,"RARE":0.95,"LEGENDARY":0.05}],"i":[["아케인벨리코스","RARE"],["아케인카미사도","RARE"],["아케인크리퍼스큘러","RARE"],["아케인임페터스","RARE"],["아케인트러큘런스","RARE"],["아케인핫샷","LEGENDARY"],["아케인유니버설폴아웃","LEGENDARY"],["아케인이스케이피스트","LEGENDARY"],["프라이머리크럭스","RARE"],["세컨더리에너베이트","RARE"],["밀리다우티","RARE"]]},{"n":"네크랄리스크 아케인 컬렉션","w":[{"COMMON":0,"UNCOMMON":0,"RARE":1,"LEGENDARY":0},{"COMMON":0,"UNCOMMON":0,"RARE":1,"LEGENDARY":0},{"COMMON":0,"UNCOMMON":0,"RARE":1,"LEGENDARY":0}],"i":[["아케인더블백","RARE"],["아케인스테드패스트","RARE"],["프라이머리플레이티드라운드","RARE"],["세컨더리인컴버","RARE"],["세컨더리킨쉽","RARE"],["레지듀얼보일스","RARE"],["레지듀얼말로도어","RARE"],["레지듀얼쇼크","RARE"],["레지듀얼바이레미아","RARE"],["시오럼컨테이젼","RARE"],["시오럼디멀센트","RARE"],["시오럼인펙션","RARE"]]},{"n":"아이돌론 아케인 컬렉션","w":[{"COMMON":0.4,"UNCOMMON":0.35,"RARE":0.2,"LEGENDARY":0.05},{"COMMON":0.4,"UNCOMMON":0.35,"RARE":0.2,"LEGENDARY":0.05},{"COMMON":0.4,"UNCOMMON":0.35,"RARE":0.2,"LEGENDARY":0.05}],"i":[["아케인액셀러레이션","UNCOMMON"],["아케인이지스","RARE"],["아케인어질리티","UNCOMMON"],["아케인아라크네","RARE"],["아케인어벤저","RARE"],["아케인어웨이크닝","UNCOMMON"],["아케인배리어","LEGENDARY"],["아케인콘시퀀스","COMMON"],["아케인디플렉션","UNCOMMON"],["아케인에너자이즈","LEGENDARY"],["아케인이럽션","UNCOMMON"],["아케인퓨리","RARE"],["아케인그레이스","LEGENDARY"],["아케인가디언","UNCOMMON"],["아케인힐링","UNCOMMON"],["아케인아이스","COMMON"],["아케인모멘텀","COMMON"],["아케인널리파이어","COMMON"],["아케인판타즘","UNCOMMON"],["아케인프리시젼","RARE"],["아케인펄스","RARE"],["아케인레이지","RARE"],["아케인레지스턴스","UNCOMMON"],["아케인스트라이크","UNCOMMON"],["아케인템포","COMMON"],["아케인트리커리","UNCOMMON"],["아케인얼티메이텀","RARE"],["아케인벨로시티","UNCOMMON"],["아케인빅토리","UNCOMMON"],["아케인웜스","COMMON"]]},{"n":"강철 아케인 컬렉션","w":[{"COMMON":0,"UNCOMMON":0,"RARE":1,"LEGENDARY":0},{"COMMON":0,"UNCOMMON":0,"RARE":1,"LEGENDARY":0},{"COMMON":0,"UNCOMMON":0,"RARE":1,"LEGENDARY":0}],"i":[["프라이머리덱스터리티","RARE"],["프라이머리데드헤드","RARE"],["프라이머리머시리스","RARE"],["세컨더리덱스터리티","RARE"],["세컨더리데드헤드","RARE"],["세컨더리머시리스","RARE"],["아케인블레이드차저","RARE"],["아케인바디가드","RARE"],["아케인피스톨리어","RARE"],["아케인프라이머리차저","RARE"],["아케인탱커","RARE"]]},{"n":"사수자들 아케인 컬렉션","w":[{"COMMON":0,"UNCOMMON":0,"RARE":1,"LEGENDARY":0},{"COMMON":0,"UNCOMMON":0,"RARE":1,"LEGENDARY":0},{"COMMON":0,"UNCOMMON":0,"RARE":1,"LEGENDARY":0}],"i":[["캐스케디아어큐러시","RARE"],["캐스케디아임파워드","RARE"],["캐스케디아플레어","RARE"],["캐스케디아오버차지","RARE"],["컨정션볼티지","RARE"],["이머전스디시페이트","RARE"],["이머전스리뉴드","RARE"],["이머전스세이비어","RARE"],["이터널이라디케이트","RARE"],["이터널로지스틱스","RARE"],["이터널온슬로트","RARE"],["프랙탈라이즈드리셋","RARE"],["프라이머리프로스트바이트","RARE"],["몰트어그먼티드","RARE"],["몰트이피션시","RARE"],["몰트리컨스트럭트","RARE"],["몰트비거","RARE"],["아케인블레싱","RARE"],["아케인라이즈","RARE"]]},{"n":"디센디아 아케인 컬렉션","w":[{"COMMON":0,"UNCOMMON":0,"RARE":1,"LEGENDARY":0},{"COMMON":0,"UNCOMMON":0,"RARE":1,"LEGENDARY":0},{"COMMON":0,"UNCOMMON":0,"RARE":1,"LEGENDARY":0}],"i":[["프라이머리불워크","RARE"],["프라이머리오버차지","RARE"],["아케인엑스퍼티즈","RARE"],["아케인퍼시스턴스","RARE"],["아케인서컴벤트","RARE"],["세컨더리이레디에이트","RARE"],["아케인컨센트레이션","RARE"],["프라이머리디빌리테이트","RARE"],["밀리커린","RARE"]]}];
+const nk=n=>n.replace(/\s/g,'');
+// 묶음 하나(200보스퍼)를 뽑았을 때 평균 플래티넘. 묶음 자료의 희귀도 확률 × 그 등급의 평균 0랭 가격
+function packValues(){
+  const price=new Map((DATA.arcanes||[]).map(x=>[nk(x.n),x.p0||0]));
+  return PACKS.map(p=>{
+    const by={};for(const [n,r] of p.i)(by[r]??=[]).push({n,v:price.get(n)||0});
+    let ev=0;for(const w of p.w)for(const r in w)if(w[r]&&by[r])ev+=w[r]*by[r].reduce((a,x)=>a+x.v,0)/by[r].length;
+    const top=p.i.map(([n])=>({n,v:price.get(n)||0})).sort((a,b)=>b.v-a.v)[0];
+    return {n:p.n,ev,top};
+  }).sort((a,b)=>b.ev-a.ev);
+}
+let perVos=0;                                       // 1보스퍼의 플래티넘 가치 (가장 좋은 묶음 기준)
+const disValue=x=>(VOS[nk(x.n)]||0)*perVos;
+const advice=x=>!VOS[nk(x.n)]?'-':!x.p0?'가격 없음':disValue(x)>x.p0?'🎲 해체':'💰 판매';
+function drawVosfor(){
+  const v=packValues();perVos=(v[0]?.ev||0)/200;
+  bars('packbars','묶음 1개(200보스퍼)를 뽑으면 평균 얼마',v.map(p=>[p.n,Math.round(p.ev*10)/10]),'플');
+  table('packs',['묶음','평균 (플)','1등 상품','1등 가격'],v.map((p,i)=>tr([(i?'':'👑 ')+esc(p.n),p.ev.toFixed(1),esc(DATA.arcanes?.find(x=>nk(x.n)===p.top.n)?.n||p.top.n),p.top.v||'-'],i?'':'ok')));
+}
 const limit={arc:15,mod:15}, ranked=['arc','mod'], mine={arc:load('wf_arc')||{},mod:load('wf_mod')||{}};
 const val=v=>v??'-';
 const need=m=>(m+1)*(m+2)/2;                       // 풀랭 1개에 필요한 0랭 개수
@@ -350,10 +372,11 @@ const sold=x=>(x.v0||0)+(x.vm||0);                 // 최근 7일 거래량
 const badge=x=>sold(x)>=70?'🔥 잘 팔림':sold(x)>=14?'보통':'안 팔림';
 function drawRanked(k){
   const list=(k==='arc'?DATA.arcanes:DATA.mods)||[], o=mine[k], q=$(k+'q').value.trim().replace(/\s/g,''), s=$(k+'sort').value;
-  const key={vol:sold,pm:x=>x.pm||0,p0:x=>x.p0||0,own:x=>(o[x.n]||0)*1e6+sold(x)}[s];
-  const hit=list.filter(x=>x.n.replace(/\s/g,'').includes(q)).sort((a,b)=>key(b)-key(a));
-  const shown=hit.filter((x,i)=>i<limit[k]||o[x.n]>0);
-  table(k+'list',['이름',k==='arc'?'보유':'여분','0랭(플)','풀랭(플)','7일 판매 0랭/풀랭','판매'],shown.map(x=>tr([esc(x.n),'<input type="number" min="0" data-r="'+esc(x.n)+'" value="'+(o[x.n]||'')+'">',val(x.p0),val(x.pm),val(x.v0)+' / '+val(x.vm),badge(x)],sold(x)>=70?'ok':'')));
+  const f=$(k+'f').value, key={money:x=>(x.p0||0)*(x.v0||0)+(x.pm||0)*(x.vm||0),vol:sold,pm:x=>x.pm||0,p0:x=>x.p0||0,own:x=>(o[x.n]||0)*1e6+sold(x)}[s];
+  const hit=list.filter(x=>x.n.replace(/\s/g,'').includes(q)&&(!f||(f==='dup'?o[x.n]>1:!o[x.n]))).sort((a,b)=>key(b)-key(a));
+  const shown=hit.filter((x,i)=>i<limit[k]||(!f&&o[x.n]>0));
+  if(k==='arc')drawVosfor();
+  table(k+'list',['이름',k==='arc'?'보유':'여분','0랭(플)','풀랭(플)','7일 판매 0랭/풀랭','판매',...(k==='arc'?['해체 가치(플)','판단']:[])],shown.map(x=>tr([esc(x.n),'<input type="number" min="0" data-r="'+esc(x.n)+'" value="'+(o[x.n]||'')+'">',val(x.p0),val(x.pm),val(x.v0)+' / '+val(x.vm),badge(x),...(k==='arc'?[disValue(x)?disValue(x).toFixed(1):'-',advice(x)]:[])],sold(x)>=70?'ok':'')));
   $(k+'more').textContent=hit.length>shown.length?`${hit.length}개 중 ${shown.length}개 표시`:'';
   $(k+'btn').hidden=hit.length<=shown.length;
   bars(k+'bars','최근 7일 많이 팔린 8개 (0랭+풀랭)',[...list].filter(x=>x.n.replace(/\s/g,'').includes(q)&&sold(x)>0).sort((a,b)=>sold(b)-sold(a)).slice(0,8).map(x=>[x.n,sold(x)]),'개');
@@ -369,7 +392,7 @@ function drawRanked(k){
 }
 for(const k of ranked){
   $(k+'btn').onclick=()=>{limit[k]+=30;drawRanked(k);};
-  $(k+'q').oninput=$(k+'sort').onchange=()=>drawRanked(k);
+  $(k+'q').oninput=$(k+'sort').onchange=$(k+'f').onchange=()=>drawRanked(k);
   $(k+'list').onchange=e=>{const n=e.target.dataset.r;if(n===undefined)return;const v=Math.floor(+e.target.value);if(v>0)mine[k][n]=v;else delete mine[k][n];save('wf_'+k,mine[k]);drawRanked(k);};
 }
 const show=t=>{for(const b of document.querySelectorAll('nav button')){b.classList.toggle('on',b.dataset.t===t);$('t-'+b.dataset.t).hidden=b.dataset.t!==t;}};
@@ -385,7 +408,7 @@ for(const e of document.querySelectorAll('section')){
   e.classList.toggle('shut',shut[k]??e.hasAttribute('data-closed'));
   h2.onclick=()=>{shut[k]=e.classList.toggle('shut');save('wf_shut',shut);};
 }
-$('setq').oninput=render;
+$('setq').oninput=$('duponly').onchange=render;
 init();
 fetch('prices.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.items){DATA=full(d);init();}}).catch(()=>{});
 </script></body></html>
