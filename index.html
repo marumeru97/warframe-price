@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>프라임 부품 두캇 추천</title>
+<title>워프레임 거래 도우미</title>
 <meta name="claude:search" content="워프레임 프라임 부품을 두캇으로 바꿀지 플래티넘에 팔지 추천하는 도구. 보유 수량을 넣거나 화면 캡처로 읽어 세트 가격까지 확인한다. 두캇 계산기, 부품 정리표.">
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--fg:#17202b;--sub:#5d6b7c;--line:#dde2e8;--ac:#1f5f8b;--ok:#dff3e4;--no:#fde8dc}
@@ -45,8 +45,34 @@ td:first-child{padding-left:12px}tr:hover td{background:#ffffff08}
 .bar b{text-align:right;font-weight:700}.cap{color:var(--sub);font-size:12px;margin:2px 0 6px}
 @media(max-width:620px){.tiles{grid-template-columns:1fr}.bar{grid-template-columns:42% 1fr 62px}}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.chips:empty{display:none}.chips button{border-radius:999px;color:var(--sub)}.chips button.on{background:#2b2750;border-color:var(--ac);color:#fff}
+/* v8 정리 */
+main{max-width:1080px}h1{font-size:24px;margin:0}
+section{box-shadow:none;border-radius:14px}h2::after{content:'접기'}section.shut h2::after{content:'펼치기'}
+.bars{display:none}
+.tile{border-radius:14px;min-width:0;padding:14px 16px}.tile b{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0}
+#t-part .tile b{font-size:28px}
+.tool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.tool input{flex:1;min-width:160px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;background:#0f1117;border:1px solid var(--line);border-radius:11px;padding:3px;vertical-align:middle;margin:0 6px 6px 0}.tool .seg{margin:0}
+.seg button{border:0;background:none;color:var(--sub);font-size:13px;padding:5px 11px;border-radius:8px}.seg button.on{background:#2b2750;color:#fff}
+table{font-size:14px}th{background:var(--card);white-space:nowrap;padding:8px 10px;font-weight:600}td{padding:7px 10px;height:30px;white-space:nowrap}
+td:first-child{font-weight:600;white-space:normal}th,td{border-bottom:1px solid var(--line)}tbody tr:last-child td{border-bottom:0}
+tbody tr:nth-child(even) td{background:#ffffff05}tbody tr:hover td{background:#9d8cff14}
+tr.ok td:first-child,tr.no td:first-child{box-shadow:none}
+td input[type=number]{width:58px;padding:4px 6px;border-radius:8px;text-align:right;background:#0f1117}
+td input[data-p]{width:84px}td.none{text-align:center;color:var(--sub);padding:18px;font-weight:400}
+.pill{display:inline-block;font-style:normal;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px}
+.pill.hot{background:#3a2316;color:#ffb37a}.pill.mid{background:#23283a;color:#b9c2e0}.pill.low{background:#1c1e26;color:#7d8294}
+.pill.good{background:#14301f;color:#6fe0a4}.pill.alt{background:#2b2350;color:#c4b5ff}
+.ib{display:block;height:3px;margin-top:4px;background:#ffffff12;border-radius:2px;min-width:56px}.ib i{display:block;height:100%;margin-left:auto;background:var(--bar);border-radius:2px}
+@media(min-width:900px){section{overflow:visible}th{position:sticky;top:60px;z-index:2}}
+nav button{white-space:nowrap}
+@media(max-width:620px){nav button{font-size:13px;padding:10px 2px}
+.tiles{gap:8px}.tile,#t-part .tile{padding:10px 14px;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px}.tile>span:first-child{width:100%}.tile b,#t-part .tile b{font-size:18px;max-width:100%}.tile .meter{width:100%}
+td:first-child{white-space:nowrap;position:sticky;left:0;background:var(--card);z-index:1;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+tbody tr:nth-child(even) td:first-child,tbody tr:hover td:first-child{background:#191b24}
+th:first-child{position:sticky;left:0;z-index:1}td.none{position:static;max-width:none}section{padding:14px 12px}}
 </style></head><body><main>
-<h1>프라임 부품 두캇 추천</h1><div class="sub" id="stamp"></div>
+<h1>워프레임 거래 도우미</h1><div class="sub" id="stamp"></div>
 <nav><button data-t="part">프라임 부품</button> <button data-t="arc">아케인</button> <button data-t="mod">모드</button> <button data-t="rep">평판</button></nav>
 <div id="t-part">
 <div class="tiles res"><div class="tile"><span>담을 수 있는 두캇</span><b id="k1">0</b><span id="k1s"></span><div class="meter"><i id="k1m"></i></div></div>
@@ -76,19 +102,22 @@ td:first-child{padding-left:12px}tr:hover td{background:#ffffff08}
 <label>기준(1플당 두캇) <input type="number" id="th" value="10" min="1"></label><div class="sub">수량과 가격은 이 브라우저에만 저장됩니다.</div></section>
 </div>
 <div id="t-rep" hidden>
+<div class="tiles" id="reptiles"></div>
 <section><h2>어디 평판을 쓸까</h2><div class="sub">평판 1,000을 써서 얻는 플래티넘입니다. 0랭 거래가 기준, 거래할 수 있는 것만.</div>
 <div id="towns" class="chips"></div><div id="factions" class="chips"></div>
 <select id="repsort"><option value="eff">평판 효율 순</option><option value="vol">잘 팔리는 순</option><option value="price">비싼 순</option></select> <select id="repkind"><option value="">아케인+모드</option><option value="a">아케인만</option><option value="m">모드만</option></select> <label><input type="checkbox" id="repsold" checked> 잘 안 팔리는 것 빼기 (7일 14개 미만)</label></section>
 <section><h2>추천 순위</h2><div class="bars" id="repbars"></div><table id="replist"></table><button id="repbtn">더 보기</button></section>
 </div>
 <div id="t-arc" hidden>
-<section><h2>보스퍼 뽑기 순위</h2><div class="sub">지금 시세로 계산한 <b>평균값</b>입니다. 한두 번 뽑으면 크게 다를 수 있고, 묶음마다 크레딧 5만이 듭니다.</div><div class="bars" id="packbars"></div><table id="packs"></table></section>
+<div class="tiles" id="arctiles"></div>
+<section><h2>아케인 목록</h2><div class="tool"><input id="arcq" placeholder="이름 검색" size="20"> <select id="arcf"><option value="">전체</option><option value="dup">중복만 (2개 이상)</option><option value="none">없는 것만</option></select> <select id="arcsort"><option value="money">돈 되는 순 (가격×판매량)</option><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select></div><div class="bars" id="arcbars"></div><table id="arclist"></table><div class="sub" id="arcmore"></div><button id="arcbtn">더 보기</button></section>
 <section><h2>팔 아케인 추천</h2><div class="sub">보유 칸에 <b>0랭 낱장 개수</b>를 넣으세요(풀랭 1개 = 5랭 기준 21개). 2세트 이상 가진 것만 추천하고 1세트는 남깁니다.</div><table id="arcrec"></table></section>
-<section><input id="arcq" placeholder="이름 검색" size="20"> <select id="arcf"><option value="">전체</option><option value="dup">중복만 (2개 이상)</option><option value="none">없는 것만</option></select> <select id="arcsort"><option value="money">돈 되는 순 (가격×판매량)</option><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select><div class="bars" id="arcbars"></div><table id="arclist"></table><div class="sub" id="arcmore"></div><button id="arcbtn">더 보기</button></section>
+<section><h2>보스퍼 뽑기 순위</h2><div class="sub">지금 시세로 계산한 <b>평균값</b>입니다. 한두 번 뽑으면 크게 다를 수 있고, 묶음마다 크레딧 5만이 듭니다.</div><div class="bars" id="packbars"></div><table id="packs"></table></section>
 </div>
 <div id="t-mod" hidden>
+<div class="tiles" id="modtiles"></div>
+<section><h2>모드 목록</h2><div class="tool"><input id="modq" placeholder="이름 검색" size="20"> <select id="modf"><option value="">전체</option><option value="dup">중복만 (2개 이상)</option><option value="none">없는 것만</option></select> <select id="modsort"><option value="money">돈 되는 순 (가격×판매량)</option><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select></div><div class="bars" id="modbars"></div><table id="modlist"></table><div class="sub" id="modmore"></div><button id="modbtn">더 보기</button></section>
 <section><h2>중복 모드</h2><div class="sub">여분 칸에 팔 수 있는 <b>0랭 개수</b>를 넣으세요. 풀랭 가격은 강화 비용(엔도·크레딧)을 빼지 않은 값입니다.</div><table id="modrec"></table></section>
-<section><input id="modq" placeholder="이름 검색" size="20"> <select id="modf"><option value="">전체</option><option value="dup">중복만 (2개 이상)</option><option value="none">없는 것만</option></select> <select id="modsort"><option value="money">돈 되는 순 (가격×판매량)</option><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select><div class="bars" id="modbars"></div><table id="modlist"></table><div class="sub" id="modmore"></div><button id="modbtn">더 보기</button></section>
 </div>
 </main>
 <script>
@@ -290,7 +319,15 @@ function bars(id,title,rows,unit){
   const max=Math.max(...rows.map(r=>r[1]),1);
   $(id).innerHTML=rows.length?'<div class="cap">'+title+'</div>'+rows.map(([n,v])=>'<div class="bar" title="'+esc(n)+' · '+v.toLocaleString()+unit+'"><span>'+esc(n)+'</span><div><i style="width:'+v/max*100+'%"></i></div><b>'+v.toLocaleString()+unit+'</b></div>').join(''):'';
 }
-const table=(el,head,body)=>{$(el).innerHTML='<tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+(body.join('')||'<tr><td colspan="'+head.length+'">없음</td></tr>')};
+const BAR={arclist:'7일 판매 0랭/풀랭',modlist:'7일 판매 0랭/풀랭',replist:'1,000당',packs:'평균 (플)',plat:'플(개당)',pick:'1플당'};
+const PILL={'🔥 잘 팔림':'hot','보통':'mid','안 팔림':'low','💰 판매':'good','🎲 해체':'alt','두캇':'alt','플래티넘':'good'};
+const table=(el,head,body)=>{const t=$(el);t.innerHTML='<thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+(body.join('')||'<tr><td class="none" colspan="'+head.length+'">없음</td></tr>')+'</tbody>';
+  const rows=[...t.tBodies[0].rows];
+  for(const r of rows)for(const c of r.cells){const k=PILL[c.textContent];if(k&&!c.firstElementChild)c.innerHTML='<em class="pill '+k+'">'+c.textContent+'</em>';}
+  const n=head.indexOf(BAR[el]);if(n<0)return;
+  const v=rows.map(r=>(r.cells[n]?.textContent.match(/[\d.]+/g)||[]).reduce((a,x)=>a+ +x,0)),max=Math.max(...v,1);
+  rows.forEach((r,i)=>r.cells[n]?.insertAdjacentHTML('beforeend','<i class="ib"><i style="width:'+v[i]/max*100+'%"></i></i>'));
+};
 const tr=(cells,cls='')=>'<tr class="'+cls+'">'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>';
 function render(){
   const r=rows(), goal=Math.max(0,num('mods')*num('cost')-num('have'));
@@ -383,6 +420,7 @@ function drawRanked(k){
   const hit=list.filter(x=>x.n.replace(/\s/g,'').includes(q)&&(!f||(f==='dup'?o[x.n]>1:!o[x.n]))).sort((a,b)=>key(b)-key(a));
   const shown=hit.filter((x,i)=>i<limit[k]||(!f&&o[x.n]>0));
   if(k==='arc')drawVosfor();
+  drawTop(k);
   table(k+'list',['이름',k==='arc'?'보유':'여분','0랭(플)','풀랭(플)','7일 판매 0랭/풀랭','판매',...(k==='arc'?['해체 가치(플)','판단']:[])],shown.map(x=>tr([esc(x.n),'<input type="number" min="0" data-r="'+esc(x.n)+'" value="'+(o[x.n]||'')+'">',val(x.p0),val(x.pm),val(x.v0)+' / '+val(x.vm),badge(x),...(k==='arc'?[disValue(x)?disValue(x).toFixed(1):'-',advice(x)]:[])],sold(x)>=70?'ok':'')));
   $(k+'more').textContent=hit.length>shown.length?`${hit.length}개 중 ${shown.length}개 표시`:'';
   $(k+'btn').hidden=hit.length<=shown.length;
@@ -420,12 +458,27 @@ function drawRep(){
       by.set(n+cost,{name:x.n,cost,lv,where:[s.n],p:x.p0,vol:x.v0||0,x,eff:x.p0/cost*1000});}}
   const key=$('repsort').value, rows=[...by.values()].sort((a,b)=>b[key==='price'?'p':key]-a[key==='price'?'p':key]||b.eff-a.eff);
   const unit=key==='vol'?'개':'플';
+  tiles('reptiles',rows.slice(0,3).map((r,i)=>[(i+1)+'순위 · '+r.where[0],r.name,r.cost.toLocaleString()+' 평판 → '+r.p+'플']));
   bars('repbars',{eff:'평판 1,000당 플래티넘',vol:'최근 7일 0랭 판매량',price:'0랭 가격'}[key],rows.slice(0,8).map(r=>[r.name,key==='eff'?Math.round(r.eff*100)/100:key==='vol'?r.vol:r.p]),unit);
   table('replist',['이름','조직','필요 등급','평판','플','1,000당','7일 판매'],rows.slice(0,replimit).map(r=>tr([esc(r.name),esc(r.where[0])+(r.where.length>1?' 외 '+(r.where.length-1):''),r.lv,r.cost.toLocaleString(),r.p,r.eff.toFixed(2),r.vol+(r.vol>=70?' 🔥':'')],r.vol>=14?'ok':'')));
   $('repbtn').hidden=rows.length<=replimit;
 }
 $('repsort').onchange=$('repkind').onchange=$('repsold').onchange=drawRep;
 $('repbtn').onclick=()=>{replimit+=30;drawRep();};
+const tiles=(id,list)=>{$(id).innerHTML=list.map(([a,b,c])=>'<div class="tile"><span>'+a+'</span><b title="'+esc(b)+'">'+esc(b)+'</b><span>'+esc(c)+'</span></div>').join('');};
+function drawTop(k){
+  const list=(k==='arc'?DATA.arcanes:DATA.mods)||[];if(!list.length)return;
+  const hot=[...list].sort((a,b)=>sold(b)-sold(a))[0], rich=[...list].filter(x=>sold(x)>=14).sort((a,b)=>(b.pm||0)-(a.pm||0))[0];
+  const own=list.filter(x=>mine[k][x.n]>0), sum=own.reduce((s,x)=>s+(x.p0||0)*mine[k][x.n],0);
+  tiles(k+'tiles',[['가장 잘 팔림',hot.n,'7일 '+sold(hot).toLocaleString()+'개'],
+    rich?['잘 팔리면서 가장 비쌈',rich.n,'풀랭 '+rich.pm+'플']:['잘 팔리면서 가장 비쌈','-',''],
+    ['내 보유 0랭 가치',sum.toLocaleString()+'플',own.length?own.length+'종 기준':'보유 칸에 개수를 넣으세요']]);
+}
+// 고르기 상자를 누르는 버튼 줄로 바꾼다 (값은 원래 상자에 그대로 둠)
+function seg(id){const s=$(id),d=document.createElement('div');d.className='seg';s.hidden=true;s.after(d);
+  const paint=()=>{d.innerHTML=[...s.options].map(o=>'<button class="'+(o.value===s.value?'on':'')+'" data-v="'+o.value+'">'+o.text.replace(/ \(.*\)/,'')+'</button>').join('');};
+  d.onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;s.value=v;s.dispatchEvent(new Event('change'));s.dispatchEvent(new Event('input'));paint();};paint();}
+['arcf','arcsort','modf','modsort','repsort','repkind'].forEach(seg);
 const show=t=>{if(t==='rep')drawRep();for(const b of document.querySelectorAll('nav button')){b.classList.toggle('on',b.dataset.t===t);$('t-'+b.dataset.t).hidden=b.dataset.t!==t;}};
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>show(b.dataset.t);
 show('part');
