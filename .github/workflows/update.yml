@@ -16,7 +16,13 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
-      - run: python3 update_prices.py
+      # 화면만 고친 경우(push)는 올라가 있는 시세를 다시 써서 1분 안에 반영
+      - run: |
+          if [ "${{ github.event_name }}" = "push" ] && curl -sfo prices.json https://marumeru97.github.io/warframe-price/prices.json; then
+            echo "기존 시세 사용"
+          else
+            python3 update_prices.py
+          fi
       - run: mkdir public && cp index.html prices.json public/
       - uses: actions/upload-pages-artifact@v5
         with:
