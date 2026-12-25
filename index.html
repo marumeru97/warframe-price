@@ -71,6 +71,39 @@ nav button{white-space:nowrap}
 td:first-child{white-space:nowrap;position:sticky;left:0;background:var(--card);z-index:1;max-width:150px;overflow:hidden;text-overflow:ellipsis}
 tbody tr:nth-child(even) td:first-child,tbody tr:hover td:first-child{background:#191b24}
 th:first-child{position:sticky;left:0;z-index:1}td.none{position:static;max-width:none}section{padding:14px 12px}}
+/* v9 탭별 색 */
+body,body[data-tab=part]{--ac:#ffbe55;--bar:#f0a830;--on:#3d2d10;--glow:#4d3710}
+body[data-tab=arc]{--ac:#c08bff;--bar:#a86cf5;--on:#331f52;--glow:#3b2266}
+body[data-tab=mod]{--ac:#5cb8ff;--bar:#3ea2f0;--on:#12314d;--glow:#123e66}
+body[data-tab=rep]{--ac:#4fdc9a;--bar:#2fc581;--on:#11392a;--glow:#10493a}
+body{background:radial-gradient(1000px 460px at 50% -120px,var(--glow) 0,transparent 72%),var(--bg);transition:background-color .2s}
+h1{background:linear-gradient(90deg,#fff 30%,var(--ac));-webkit-background-clip:text;color:transparent}
+nav button{border-bottom:3px solid transparent}
+nav button[data-t=part]{--c:#ffbe55}nav button[data-t=arc]{--c:#c08bff}nav button[data-t=mod]{--c:#5cb8ff}nav button[data-t=rep]{--c:#4fdc9a}
+nav button::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:1px}
+nav button.on{background:var(--on);color:var(--c);border-bottom-color:var(--c)}
+section{border-top:2px solid color-mix(in srgb,var(--ac) 55%,var(--line))}
+h2{justify-content:flex-start;align-items:center;gap:8px}h2::before{content:'';width:4px;height:16px;border-radius:2px;background:var(--ac)}h2::after{margin-left:auto}
+.tile{border-color:color-mix(in srgb,var(--ac) 30%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--on) 75%,var(--card)),var(--card) 75%)}
+.tile>span:first-child{color:var(--ac);font-weight:700}
+th{color:color-mix(in srgb,var(--ac) 60%,var(--sub))}button{color:var(--ac)}
+.seg button.on{background:var(--on);color:var(--ac)}tbody tr:hover td{background:color-mix(in srgb,var(--ac) 9%,transparent)}
+button.main{background:var(--ac);color:#17110a}
+.chips button.on{background:var(--on);border-color:var(--ac);color:#fff}
+.chips button.tw0{color:#ffb454;border-color:#ffb45455}.chips button.on.tw0{background:#ffb454;border-color:#ffb454;color:#111}.pill.tw0{color:#ffb454;background:#ffb45422}
+.chips button.tw1{color:#4fd1c5;border-color:#4fd1c555}.chips button.on.tw1{background:#4fd1c5;border-color:#4fd1c5;color:#111}.pill.tw1{color:#4fd1c5;background:#4fd1c522}
+.chips button.tw2{color:#f4788a;border-color:#f4788a55}.chips button.on.tw2{background:#f4788a;border-color:#f4788a;color:#111}.pill.tw2{color:#f4788a;background:#f4788a22}
+.chips button.tw3{color:#c084fc;border-color:#c084fc55}.chips button.on.tw3{background:#c084fc;border-color:#c084fc;color:#111}.pill.tw3{color:#c084fc;background:#c084fc22}
+.chips button.tw4{color:#60a5fa;border-color:#60a5fa55}.chips button.on.tw4{background:#60a5fa;border-color:#60a5fa;color:#111}.pill.tw4{color:#60a5fa;background:#60a5fa22}
+.chips button.tw5{color:#a3d977;border-color:#a3d97755}.chips button.on.tw5{background:#a3d977;border-color:#a3d977;color:#111}.pill.tw5{color:#a3d977;background:#a3d97722}
+.chips button.tw6{color:#f59e6c;border-color:#f59e6c55}.chips button.on.tw6{background:#f59e6c;border-color:#f59e6c;color:#111}.pill.tw6{color:#f59e6c;background:#f59e6c22}
+.chips button.tw7{color:#e6d15a;border-color:#e6d15a55}.chips button.on.tw7{background:#e6d15a;border-color:#e6d15a;color:#111}.pill.tw7{color:#e6d15a;background:#e6d15a22}
+
+section{position:relative}
+.i{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;border:1px solid var(--ac);color:var(--ac);font:italic 700 11px/1 Georgia,serif;cursor:help;flex:none}
+.i .tip{display:none;position:absolute;left:14px;top:44px;width:max-content;max-width:min(480px,calc(100% - 28px));box-sizing:border-box;background:#232736;border:1px solid var(--ac);border-radius:12px;padding:10px 14px;font:400 13px/1.6 Pretendard,system-ui,"Malgun Gothic",sans-serif;color:var(--fg);letter-spacing:0;box-shadow:0 12px 30px #000a;z-index:20;cursor:auto}
+.i:hover .tip,.i:focus .tip{display:block}section.shut .i{display:none}
+
 </style></head><body><main>
 <h1>워프레임 거래 도우미</h1><div class="sub" id="stamp"></div>
 <nav><button data-t="part">프라임 부품</button> <button data-t="arc">아케인</button> <button data-t="mod">모드</button> <button data-t="rep">평판</button></nav>
@@ -444,7 +477,8 @@ const SYN=[{"t":"세투스","n":"오스트론","i":[["엑소디아브레이브",
 let town='', faction='', replimit=15;
 function drawRep(){
   const price=new Map([...(DATA.arcanes||[]),...(DATA.mods||[])].map(x=>[nk(x.n),x]));
-  const chips=(id,list,cur,set)=>{$(id).innerHTML=['',...list].map(v=>'<button class="'+(v===cur?'on':'')+'" data-v="'+esc(v)+'">'+esc(v||'전체')+'</button>').join('');
+  const towns=[...new Set(SYN.map(s=>s.t))], tc=v=>{const i=towns.indexOf(v);return i<0?'':' tw'+i;};
+  const chips=(id,list,cur,set)=>{$(id).innerHTML=['',...list].map(v=>'<button class="'+(v===cur?'on':'')+tc(v)+'" data-v="'+esc(v)+'">'+esc(v||'전체')+'</button>').join('');
     $(id).onclick=e=>{if(e.target.dataset.v===undefined)return;set(e.target.dataset.v);replimit=15;drawRep();};};
   chips('towns',[...new Set(SYN.map(s=>s.t))],town,v=>{town=v;faction='';});
   const inTown=SYN.filter(s=>!town||s.t===town);
@@ -460,7 +494,7 @@ function drawRep(){
   const unit=key==='vol'?'개':'플';
   tiles('reptiles',rows.slice(0,3).map((r,i)=>[(i+1)+'순위 · '+r.where[0],r.name,r.cost.toLocaleString()+' 평판 → '+r.p+'플']));
   bars('repbars',{eff:'평판 1,000당 플래티넘',vol:'최근 7일 0랭 판매량',price:'0랭 가격'}[key],rows.slice(0,8).map(r=>[r.name,key==='eff'?Math.round(r.eff*100)/100:key==='vol'?r.vol:r.p]),unit);
-  table('replist',['이름','조직','필요 등급','평판','플','1,000당','7일 판매'],rows.slice(0,replimit).map(r=>tr([esc(r.name),esc(r.where[0])+(r.where.length>1?' 외 '+(r.where.length-1):''),r.lv,r.cost.toLocaleString(),r.p,r.eff.toFixed(2),r.vol+(r.vol>=70?' 🔥':'')],r.vol>=14?'ok':'')));
+  table('replist',['이름','조직','필요 등급','평판','플','1,000당','7일 판매'],rows.slice(0,replimit).map(r=>tr([esc(r.name),'<em class="pill'+tc(SYN.find(s=>s.n===r.where[0]).t)+'">'+esc(r.where[0])+(r.where.length>1?' 외 '+(r.where.length-1):'')+'</em>',r.lv,r.cost.toLocaleString(),r.p,r.eff.toFixed(2),r.vol+(r.vol>=70?' 🔥':'')],r.vol>=14?'ok':'')));
   $('repbtn').hidden=rows.length<=replimit;
 }
 $('repsort').onchange=$('repkind').onchange=$('repsold').onchange=drawRep;
@@ -479,7 +513,7 @@ function seg(id){const s=$(id),d=document.createElement('div');d.className='seg'
   const paint=()=>{d.innerHTML=[...s.options].map(o=>'<button class="'+(o.value===s.value?'on':'')+'" data-v="'+o.value+'">'+o.text.replace(/ \(.*\)/,'')+'</button>').join('');};
   d.onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;s.value=v;s.dispatchEvent(new Event('change'));s.dispatchEvent(new Event('input'));paint();};paint();}
 ['arcf','arcsort','modf','modsort','repsort','repkind'].forEach(seg);
-const show=t=>{if(t==='rep')drawRep();for(const b of document.querySelectorAll('nav button')){b.classList.toggle('on',b.dataset.t===t);$('t-'+b.dataset.t).hidden=b.dataset.t!==t;}};
+const show=t=>{document.body.dataset.tab=t;if(t==='rep')drawRep();for(const b of document.querySelectorAll('nav button')){b.classList.toggle('on',b.dataset.t===t);$('t-'+b.dataset.t).hidden=b.dataset.t!==t;}};
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>show(b.dataset.t);
 show('part');
 $('scan').onclick=startScan;
@@ -491,6 +525,13 @@ for(const e of document.querySelectorAll('section')){
   const h2=e.querySelector('h2');if(!h2)continue;const k=h2.textContent;
   e.classList.toggle('shut',shut[k]??e.hasAttribute('data-closed'));
   h2.onclick=()=>{shut[k]=e.classList.toggle('shut');save('wf_shut',shut);};
+}
+// 설명 글은 제목 옆 ⓘ 에 넣는다 (커서를 대거나 누르면 보임)
+for(const d of document.querySelectorAll('section>.sub:not([id])')){
+  const h2=d.parentElement.querySelector('h2');if(!h2)continue;
+  const i=document.createElement('span');i.className='i';i.tabIndex=0;i.textContent='i';i.setAttribute('aria-label',d.textContent);
+  const t=document.createElement('span');t.className='tip';t.innerHTML=d.innerHTML;
+  i.appendChild(t);i.onclick=e=>{e.stopPropagation();i.focus();};h2.appendChild(i);d.remove();
 }
 $('setq').oninput=$('duponly').onchange=render;
 init();
