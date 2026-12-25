@@ -21,10 +21,36 @@ button.main{font-size:17px;font-weight:700;padding:10px 20px;background:var(--ac
 .empty{text-align:center;color:var(--sub);padding:14px}summary{cursor:pointer;color:var(--sub);font-size:13px;margin:8px 0}
 th{color:var(--sub);font-weight:400;font-size:12px}td{padding:8px 6px}table:empty{display:none}
 #sig{font-size:20px;font-weight:700;color:#fff;padding:14px;border-radius:8px;margin:8px 0;text-align:center}
+/* v4 디자인 */
+[hidden]{display:none!important}
+:root{--bg:#0b0c11;--card:#15171f;--fg:#f4f5f8;--sub:#9a9fb0;--line:#262a36;--ac:#9d8cff;--bar:#8b7cf6;--ok:#14291f;--no:#2b2117;color-scheme:dark}
+body{background:radial-gradient(900px 420px at 50% -120px,#2a2154 0,transparent 70%),var(--bg);font-family:Pretendard,system-ui,"Malgun Gothic",sans-serif;min-height:100vh;font-variant-numeric:tabular-nums}
+main{max-width:980px;padding:24px 16px 60px}
+h1{font-size:30px;font-weight:800;letter-spacing:-.03em;background:linear-gradient(90deg,#fff,#b8abff);-webkit-background-clip:text;color:transparent}
+section{border-radius:18px;box-shadow:0 10px 30px #0006;margin:0 0 14px}h2{font-size:16px;letter-spacing:-.01em}
+input,select,button{border-radius:12px;background:#1d202b;border-color:var(--line)}button:hover{border-color:var(--ac)}
+button.main{background:linear-gradient(135deg,#7c5cff,#5b8cff);border:0;color:#fff;border-radius:14px;padding:13px 26px}
+nav{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:5px;position:sticky;top:8px;z-index:5}
+nav button{border:0;background:none;color:var(--sub);border-radius:12px}nav button.on{background:#2b2750;color:#fff}
+tr.ok{background:none}tr.ok td:first-child{box-shadow:inset 3px 0 #3ecf8e}tr.no{background:none}tr.no td:first-child{box-shadow:inset 3px 0 #f0b35a}
+td:first-child{padding-left:12px}tr:hover td{background:#ffffff08}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.tile b{display:block;font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.25}.tile span{color:var(--sub);font-size:12px}
+.meter{height:8px;background:#262a3d;border-radius:4px;overflow:hidden;margin-top:8px}.meter i{display:block;height:100%;background:var(--bar);border-radius:4px}
+.bars{margin-bottom:12px}.bars:empty{display:none}
+.bar{display:grid;grid-template-columns:minmax(110px,34%) 1fr 76px;gap:10px;align-items:center;padding:4px 0;font-size:13px}
+.bar>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar div{height:12px}
+.bar i{display:block;height:100%;background:var(--bar);border-radius:0 4px 4px 0;min-width:2px}.bar:hover i{filter:brightness(1.25)}
+.bar b{text-align:right;font-weight:700}.cap{color:var(--sub);font-size:12px;margin:2px 0 6px}
+@media(max-width:620px){.tiles{grid-template-columns:1fr}.bar{grid-template-columns:42% 1fr 62px}}
 </style></head><body><main>
 <h1>프라임 부품 두캇 추천</h1><div class="sub" id="stamp"></div>
 <nav><button data-t="part">프라임 부품</button> <button data-t="arc">아케인</button> <button data-t="mod">모드</button></nav>
 <div id="t-part">
+<div class="tiles res"><div class="tile"><span>담을 수 있는 두캇</span><b id="k1">0</b><span id="k1s"></span><div class="meter"><i id="k1m"></i></div></div>
+<div class="tile"><span>여분을 팔면</span><b id="k2">0</b><span>플래티넘 (현재 가격 기준)</span></div>
+<div class="tile"><span>내 부품</span><b id="k3">0</b><span id="k3s"></span></div></div>
 <section id="drop"><h2>부품 읽기</h2>
 <button id="scan" class="main">▶ 화면 스캔 시작</button>
 <div class="sub">누르고 <b>워프레임 창</b>을 고른 뒤, 두캇 거래소 목록을 넘기다가 잠깐 멈추면 자동으로 찍힙니다. <b>"띠링"</b> 소리가 나면 바로 넘기세요. 확실하게 읽은 것은 목록에 바로 들어갑니다. 게임은 <b>창 모드나 테두리 없는 창</b>이어야 합니다.</div>
@@ -35,12 +61,12 @@ th{color:var(--sub);font-weight:400;font-size:12px}td{padding:8px 6px}table:empt
 <button id="apply" class="main" hidden>내 목록에 반영</button></section>
 <div class="empty" id="guide">부품을 읽거나 아래 <b>내 부품</b>에서 추가하면 추천이 나옵니다.</div>
 <section class="res"><h2>지금 담을 부품</h2><div class="big" id="sum"></div><table id="pick"></table></section>
-<section class="res"><h2>플래티넘으로 팔 여분</h2><table id="plat"></table></section>
+<section class="res"><h2>플래티넘으로 팔 여분</h2><div class="bars" id="platbars"></div><table id="plat"></table></section>
 <section><h2>내 부품</h2>
 <input id="q" list="names" placeholder="부품 이름 검색" size="28"><datalist id="names"></datalist> <button id="add">추가</button>
 <button id="copy">엑셀에 붙여넣게 복사</button>
 <table id="inv"></table><button id="clear">내 부품 모두 지우기</button></section>
-<section data-closed><h2>세트 가격 전체</h2><input id="setq" placeholder="세트 검색" size="20"><table id="sets"></table></section>
+<section data-closed><h2>세트 가격 전체</h2><input id="setq" placeholder="세트 검색" size="20"><div class="bars" id="setbars"></div><table id="sets"></table></section>
 <section data-closed><h2>설정</h2>
 <label>살 모드 수 <input type="number" id="mods" value="2" min="0"></label>
 <label>모드 1개 두캇 <input type="number" id="cost" value="375" min="0"></label>
@@ -50,11 +76,11 @@ th{color:var(--sub);font-weight:400;font-size:12px}td{padding:8px 6px}table:empt
 </div>
 <div id="t-arc" hidden>
 <section><h2>팔 아케인 추천</h2><div class="sub">보유 칸에 <b>0랭 낱장 개수</b>를 넣으세요(풀랭 1개 = 5랭 기준 21개). 2세트 이상 가진 것만 추천하고 1세트는 남깁니다.</div><table id="arcrec"></table></section>
-<section><input id="arcq" placeholder="이름 검색" size="20"> <select id="arcsort"><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select><table id="arclist"></table><div class="sub" id="arcmore"></div><button id="arcbtn">더 보기</button></section>
+<section><input id="arcq" placeholder="이름 검색" size="20"> <select id="arcsort"><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select><div class="bars" id="arcbars"></div><table id="arclist"></table><div class="sub" id="arcmore"></div><button id="arcbtn">더 보기</button></section>
 </div>
 <div id="t-mod" hidden>
 <section><h2>중복 모드</h2><div class="sub">여분 칸에 팔 수 있는 <b>0랭 개수</b>를 넣으세요. 풀랭 가격은 강화 비용(엔도·크레딧)을 빼지 않은 값입니다.</div><table id="modrec"></table></section>
-<section><input id="modq" placeholder="이름 검색" size="20"> <select id="modsort"><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select><table id="modlist"></table><div class="sub" id="modmore"></div><button id="modbtn">더 보기</button></section>
+<section><input id="modq" placeholder="이름 검색" size="20"> <select id="modsort"><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select><div class="bars" id="modbars"></div><table id="modlist"></table><div class="sub" id="modmore"></div><button id="modbtn">더 보기</button></section>
 </div>
 </main>
 <script>
@@ -252,6 +278,10 @@ function rows(){
     const verdict=ratio===null?'가격확인':!spare?'보관':ratio>=(+$('th').value||10)?'두캇':'플래티넘';
     return {...i,qty:q,spare,ratio,verdict};});
 }
+function bars(id,title,rows,unit){
+  const max=Math.max(...rows.map(r=>r[1]),1);
+  $(id).innerHTML=rows.length?'<div class="cap">'+title+'</div>'+rows.map(([n,v])=>'<div class="bar" title="'+esc(n)+' · '+v.toLocaleString()+unit+'"><span>'+esc(n)+'</span><div><i style="width:'+v/max*100+'%"></i></div><b>'+v.toLocaleString()+unit+'</b></div>').join(''):'';
+}
 const table=(el,head,body)=>{$(el).innerHTML='<tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+(body.join('')||'<tr><td colspan="'+head.length+'">없음</td></tr>')};
 const tr=(cells,cls='')=>'<tr class="'+cls+'">'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>';
 function render(){
@@ -267,10 +297,17 @@ function render(){
   table('plat',['부품','여분','플(개당)','1플당'],r.filter(x=>x.verdict==='플래티넘').sort((a,b)=>b.price-a.price).map(p=>tr([esc(p.name),p.spare,p.price,p.ratio.toFixed(1)],'no')));
   table('inv',['부품','보유','두캇','플','판정'],r.map(p=>tr([esc(p.name),'<input type="number" min="0" data-s="'+esc(p.name)+'" value="'+p.qty+'">',p.ducats,'<input type="number" min="0" placeholder="직접 입력" data-p="'+esc(p.name)+'" value="'+(p.price??'')+'">',p.verdict])));
   for(const e of document.querySelectorAll('.res'))e.hidden=!r.length;
+  const sell=r.filter(x=>x.verdict==='플래티넘'&&x.spare>0);
+  $('k1').textContent=got.toLocaleString();$('k1s').textContent=goal?'필요 '+goal.toLocaleString()+'두캇':'지금 두캇으로 충분';
+  $('k1m').style.width=(goal?Math.min(100,got/goal*100):100)+'%';
+  $('k2').textContent=sell.reduce((a,x)=>a+x.price*x.spare,0).toLocaleString();
+  $('k3').textContent=r.reduce((a,x)=>a+x.qty,0).toLocaleString();$('k3s').textContent=r.length+'종';
+  bars('platbars','팔면 많이 받는 순 (여분 전체)',sell.map(x=>[x.name,x.price*x.spare]).sort((a,b)=>b[1]-a[1]).slice(0,8),'플');
   $('guide').hidden=r.length>0;
   const sets={};
   for(const i of DATA.items){const k=i.name.split(' 프라임')[0];(sets[k]??=[]).push(i);}
   const sq=$('setq').value.trim();
+  bars('setbars','비싼 세트 10개',[...new Set(DATA.items.map(i=>i.name.split(' 프라임')[0]))].map(k=>[k,setp[k]??SETP[k]]).filter(x=>x[1]>0&&x[0].includes(sq)).sort((a,b)=>b[1]-a[1]).slice(0,10),'플');
   table('sets',['세트','가진 부품','세트 가격(플)'],Object.entries(sets).filter(([k])=>k.includes(sq))
     .map(([k,a])=>[k,a.length,a.filter(i=>own[i.name]>0).length,setp[k]??SETP[k]])
     .sort((x,y)=>(y[2]>0)-(x[2]>0)||(y[3]||0)-(x[3]||0))
@@ -319,6 +356,7 @@ function drawRanked(k){
   table(k+'list',['이름',k==='arc'?'보유':'여분','0랭(플)','풀랭(플)','7일 판매 0랭/풀랭','판매'],shown.map(x=>tr([esc(x.n),'<input type="number" min="0" data-r="'+esc(x.n)+'" value="'+(o[x.n]||'')+'">',val(x.p0),val(x.pm),val(x.v0)+' / '+val(x.vm),badge(x)],sold(x)>=70?'ok':'')));
   $(k+'more').textContent=hit.length>shown.length?`${hit.length}개 중 ${shown.length}개 표시`:'';
   $(k+'btn').hidden=hit.length<=shown.length;
+  bars(k+'bars','최근 7일 많이 팔린 8개 (0랭+풀랭)',[...list].filter(x=>x.n.replace(/\s/g,'').includes(q)&&sold(x)>0).sort((a,b)=>sold(b)-sold(a)).slice(0,8).map(x=>[x.n,sold(x)]),'개');
   const have=list.filter(x=>o[x.n]>0);
   if(k==='arc'){
     const rec=have.map(x=>{const nd=need(x.m),sets=Math.floor(o[x.n]/nd),sell=sets-1;
