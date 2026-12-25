@@ -104,8 +104,25 @@ section{position:relative}
 .i .tip{display:none;position:absolute;left:14px;top:44px;width:max-content;max-width:min(480px,calc(100% - 28px));box-sizing:border-box;background:#232736;border:1px solid var(--ac);border-radius:12px;padding:10px 14px;font:400 13px/1.6 Pretendard,system-ui,"Malgun Gothic",sans-serif;color:var(--fg);letter-spacing:0;box-shadow:0 12px 30px #000a;z-index:20;cursor:auto}
 .i:hover .tip,.i:focus .tip{display:block}section.shut .i{display:none}
 
+.rk{display:inline-block;min-width:22px;margin-right:7px;padding:0 4px;border-radius:6px;font-size:12px;line-height:19px;text-align:center;background:#ffffff14;color:var(--sub)}.rk.top{background:var(--ac);color:#111}
+.decobar{display:flex;justify-content:flex-end;margin:6px 0}.decobar button{font-size:13px}
+#deco{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+#deco label{display:flex;gap:6px;align-items:center;font-size:13px;margin:0}#deco input[type=color]{width:42px;height:30px;padding:2px}#deco input[type=range]{width:130px}
+body.hasbg::before{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(rgb(0 0 0/var(--dim,.55)),rgb(0 0 0/var(--dim,.55))),var(--img) center/cover}
+body.hasbg{background:transparent}
 </style></head><body><main>
 <h1>워프레임 거래 도우미</h1><div class="sub" id="stamp"></div>
+<div class="decobar"><button id="decobtn" type="button">🎨 꾸미기</button></div>
+<div id="deco" hidden>
+<label>배경 그림 <input type="file" id="bgfile" accept="image/*"></label>
+<label>그림 어둡기 <input type="range" id="bgdim" min="0" max="90" value="55"></label>
+<button type="button" id="bgdel">그림 빼기</button>
+<label>강조색 <input type="color" id="cac" value="#ffbe55"></label>
+<label>배경색 <input type="color" id="cbg" value="#0b0c11"></label>
+<label>칸 색 <input type="color" id="ccard" value="#15171f"></label>
+<button type="button" id="creset">처음 색으로</button>
+<span class="sub" id="decomsg">이 브라우저에만 저장됩니다. 배경색·칸 색은 글자가 보이게 어둡게 맞춥니다.</span>
+</div>
 <nav><button data-t="part">프라임 부품</button> <button data-t="arc">아케인</button> <button data-t="mod">모드</button> <button data-t="rep">평판</button></nav>
 <div id="t-part">
 <div class="tiles res"><div class="tile"><span>담을 수 있는 두캇</span><b id="k1">0</b><span id="k1s"></span><div class="meter"><i id="k1m"></i></div></div>
@@ -375,11 +392,13 @@ function bars(id,title,rows,unit){
 const BAR={arclist:'7일 판매 0랭/풀랭',modlist:'7일 판매 0랭/풀랭',replist:'1,000당',packs:'평균 (플)',plat:'플(개당)',pick:'1플당'};
 const PILL={'🔥 잘 팔림':'hot','보통':'mid','안 팔림':'low','💰 판매':'good','🎲 해체':'alt','두캇':'alt','플래티넘':'good'};
 const later=f=>setTimeout(f,0);
+const RANKED=['pick','plat','sets','arclist','modlist','arcrec','modrec','packs','replist'];
 const table=(el,head,body)=>{const t=$(el),a=document.activeElement,keep=a&&a.tagName==='INPUT'&&t.contains(a)?Object.entries(a.dataset)[0]:null;
   if(keep)later(()=>{const n=[...t.querySelectorAll('input')].find(e=>e.dataset[keep[0]]===keep[1]);if(n){n.focus({preventScroll:true});n.select();}});
   t.innerHTML='<thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+(body.join('')||'<tr><td class="none" colspan="'+head.length+'">없음</td></tr>')+'</tbody>';
   const rows=[...t.tBodies[0].rows];
   for(const r of rows)for(const c of r.cells){const k=PILL[c.textContent];if(k&&!c.firstElementChild)c.innerHTML='<em class="pill '+k+'">'+c.textContent+'</em>';}
+  if(RANKED.includes(el))rows.filter(r=>!r.querySelector('td.none')).forEach((r,i)=>r.cells[0].insertAdjacentHTML('afterbegin','<b class="rk'+(i<3?' top':'')+'">'+(i+1)+'</b>'));
   const n=head.indexOf(BAR[el]);if(n<0)return;
   const v=rows.map(r=>(r.cells[n]?.textContent.match(/[\d.]+/g)||[]).reduce((a,x)=>a+ +x,0)),max=Math.max(...v,1);
   rows.forEach((r,i)=>r.cells[n]?.insertAdjacentHTML('beforeend','<i class="ib"><i style="width:'+v[i]/max*100+'%"></i></i>'));
@@ -625,4 +644,43 @@ for(const d of document.querySelectorAll('section>.sub:not([id])')){
 $('setq').oninput=$('duponly').onchange=render;
 init();
 fetch('prices.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.items){DATA=full(d);init();}}).catch(()=>{});
+
+// 꾸미기: 배경 그림과 색 (이 브라우저에만 저장)
+(()=>{
+  const get=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
+  const put=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v);return true;}catch(e){return false;}};
+  let c={};try{c=JSON.parse(get('wf_color'))||{};}catch(e){}
+  let img=get('wf_bg');
+  const dark=v=>'color-mix(in srgb,'+v+' 45%,#08090c)';
+  const lum=h=>{const n=parseInt(h.slice(1),16);return .3*(n>>16)+.59*(n>>8&255)+.11*(n&255);};
+  function apply(){
+    const b=document.body,st=b.style,set=(k,v)=>v?st.setProperty(k,v):st.removeProperty(k);
+    set('--ac',c.ac);set('--bar',c.ac);
+    set('--on',c.ac&&'color-mix(in srgb,'+c.ac+' 25%,#0b0c11)');set('--glow',c.ac&&'color-mix(in srgb,'+c.ac+' 30%,#0b0c11)');
+    for(const n of document.querySelectorAll('nav button'))c.ac?n.style.setProperty('--c',c.ac):n.style.removeProperty('--c');
+    set('--bg',c.bg&&dark(c.bg));document.documentElement.style.background=c.bg?dark(c.bg):'';
+    const card=c.card?dark(c.card):'#15171f';
+    set('--card',img?'color-mix(in srgb,'+card+' 87%,transparent)':c.card&&card);
+    set('--img',img&&'url("'+img+'")');b.classList.toggle('hasbg',!!img);
+    set('--dim',String((+(get('wf_dim')??55))/100));
+    for(const m of document.querySelectorAll('button.main'))m.style.color=c.ac?(lum(c.ac)<130?'#fff':'#111'):'';
+  }
+  const $$=id=>document.getElementById(id);
+  $$('decobtn').onclick=()=>{$$('deco').hidden=!$$('deco').hidden;};
+  for(const [id,k] of [['cac','ac'],['cbg','bg'],['ccard','card']]){if(c[k])$$(id).value=c[k];$$(id).oninput=e=>{c[k]=e.target.value;put('wf_color',JSON.stringify(c));apply();};}
+  $$('creset').onclick=()=>{c={};put('wf_color',null);$$('cac').value='#ffbe55';$$('cbg').value='#0b0c11';$$('ccard').value='#15171f';apply();};
+  $$('bgdim').value=get('wf_dim')??55;$$('bgdim').oninput=e=>{put('wf_dim',e.target.value);apply();};
+  $$('bgdel').onclick=()=>{img=null;put('wf_bg',null);$$('bgfile').value='';apply();};
+  $$('bgfile').onchange=e=>{
+    const f=e.target.files[0];if(!f)return;
+    const url=URL.createObjectURL(f),pic=new Image();
+    pic.onload=()=>{const k=Math.min(1,1920/Math.max(pic.width,pic.height)),v=document.createElement('canvas');
+      v.width=Math.round(pic.width*k);v.height=Math.round(pic.height*k);v.getContext('2d').drawImage(pic,0,0,v.width,v.height);
+      URL.revokeObjectURL(url);img=v.toDataURL('image/jpeg',.82);
+      $$('decomsg').textContent=put('wf_bg',img)?'배경을 저장했습니다.':'그림이 커서 저장하지 못했습니다. 새로고침하면 사라집니다.';apply();};
+    pic.onerror=()=>{URL.revokeObjectURL(url);$$('decomsg').textContent='그림 파일을 열지 못했습니다.';};
+    pic.src=url;
+  };
+  apply();
+})();
 </script></body></html>
