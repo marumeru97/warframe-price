@@ -118,7 +118,7 @@ def main():
                     out["setstat"][k] = {"v": v, "s": s, "a": a}
             else:
                 v, s, a = history(slug).get(0, (0, None, None))
-                out["items"].append({"name": name(i), "price": lowest(slug), "v": v, "s": s, "a": a})
+                out["items"].append({"name": name(i), "price": lowest(slug), "v": v, "s": s, "a": a, "d": i.get("ducats")})
     print({k: len(out[k]) for k in ("items", "sets", "arcanes", "mods")}, "요청", calls, "실패", fails)
     # 많이 실패하면 저장하지 않는다 (기존 페이지가 그대로 남음)
     if fails > calls * 0.2 or not (out["items"] and out["arcanes"] and out["mods"]):
