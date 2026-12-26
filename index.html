@@ -381,7 +381,7 @@ function readCount(img,x,y,w,h,T,hs,from){
 }
 // 카드 너비를 화면에서 잰다: 이름 옆 어두운 바탕이 끝나는 곳 (창 크기에 따라 칸 간격과 카드 크기의 비율이 달라짐)
 function cardWidth(img,g,ratio){
-  const {X,Y,P}=g,hw0=P*ratio/2,a=Math.floor(hw0*0.9),b=Math.ceil(Math.min(P*0.485,hw0*1.12)),n=b-a+6,h=Math.max(4,Math.round(P*0.12)),L=[];
+  const {X,Y,P}=g,hw0=P*ratio/2,a=Math.floor(hw0*0.8),b=Math.ceil(Math.min(P*0.485,hw0*1.12)),n=b-a+6,h=Math.max(4,Math.round(P*0.12)),L=[];
   for(let r=Y.min;r<=Y.max;r++)for(let c=X.min;c<=X.max;c++){const cx=X.at+c*X.p,y=Y.at+r*Y.p-h;if(y<0||y+h>img.height||cx-b-4<0||cx+b+4>img.width)continue;
     for(const side of [-1,1]){const d=rgb(img,side<0?cx-a-n:cx+a,y,n,h).d,q=d.data,v=[];for(let i=0;i<n;i++){const xx=side<0?n-1-i:i;let t=0;for(let j=0;j<d.height;j++){const o=(j*d.width+Math.min(d.width-1,xx))*4;t+=q[o]+q[o+1]+q[o+2];}v.push(t/d.height/3);}L.push(v);}}
   if(L.length<4)return hw0*2;
@@ -492,7 +492,7 @@ function alignDia(img,g,s){
   // 위에서부터: 이름 글자 → 2칸 빈 줄 → 다이아(높이 18) → 빈 줄. 이 모양이 모든 줄에서 되풀이되는 높이를 찾는다
   const S=[0];for(const v of prof)S.push(S[S.length-1]+v/n);const avg=(a,b)=>{a=Math.max(0,Math.round(a));b=Math.min(H,Math.round(b));return b>a?(S[b]-S[a])/(b-a):0;};
   const dia=new Float32Array(H);for(let y=Math.ceil(36*s);y<H-4*s;y++){if(avg(y-34*s,y-14*s)<0.08)continue;dia[y]=Math.min(0.2,avg(y-7*s,y+7*s))-3*avg(y+11*s,y+22*s)-avg(y-11.5*s,y-9.5*s);}
-  const Y0=Y.p;let best=0,at=null,per=0;for(let p=X.p*0.97;p<X.p*1.1;p+=0.25)for(let f=0;f<p;f++){let t=0;for(let y=f;y<H;y+=p)t+=dia[Math.round(y)]||0;t*=1-Math.min(0.9,Math.abs(p/Y0-1)*4);if(t>best){best=t;at=f;per=p;}}
+  const Y0=Y.p;let best=0,at=null,per=0;for(let p=X.p*0.85;p<X.p*1.15;p+=0.25)for(let f=0;f<p;f++){let t=0;for(let y=f;y<H;y+=p)t+=dia[Math.round(y)]||0;t*=1-Math.min(0.9,Math.abs(p/Y0-1)*4);if(t>best){best=t;at=f;per=p;}}
   if(at!==null){const b=at-12.5*s;Y.p=per;Y.at=b;Y.min=0;Y.max=Math.floor((H-b)/per);}
 }
 async function scanArcanes(img){
@@ -832,7 +832,7 @@ async function scanMods(img){
   const W=img.width,H=img.height,src=document.createElement('canvas');src.width=W;src.height=H;
   const sg=src.getContext('2d',{willReadFrequently:true});sg.drawImage(img,0,0);
   const px=sg.getImageData(0,0,W,H).data;
-  const lines=[];
+  const lines=[],{kors}=await getWorkers();
   await kor.setParameters({tessedit_pageseg_mode:'11'});
   // 밝은 글자(흰·금)와 어두운 글자(아콘·브론즈)를 위해 두 번 읽는다
   for(const th of [150,115]){
@@ -842,15 +842,15 @@ async function scanMods(img){
     bg.putImageData(out,0,0);
     const {data}=await kor.recognize(bin,{},{blocks:true});
     for(const b of data.blocks||[])for(const p of b.paragraphs)for(const l of p.lines){
-      const t=l.text.trim(),bb=l.bbox;if((t.match(/[가-힣]/g)||[]).length>=2&&bb.y1-bb.y0>=W*0.008)lines.push({t,...bb});}
+      const t=l.text.trim(),bb=l.bbox;if((t.match(/[가-힣]/g)||[]).length>=2&&bb.y1-bb.y0>=W*0.008)lines.push({t,...bb,ps:th});}
   }
   // 두 줄 이름: 가운데가 비슷하고 바로 아래 있는 줄을 붙여 본다
   const cand=[];
   for(const a of lines){
     cand.push(a);
     const h=a.y1-a.y0;
-    for(const b of lines)if(b!==a&&b.y0>a.y0+h*0.5&&b.y0-a.y1<h*0.9&&Math.abs((a.x0+a.x1)-(b.x0+b.x1))/2<h*2.5)
-      cand.push({t:a.t+b.t,x0:Math.min(a.x0,b.x0),y0:a.y0,x1:Math.max(a.x1,b.x1),y1:b.y1});
+    for(const b of lines)if(b!==a&&b.ps===a.ps&&b.y0>a.y0+h*0.5&&b.y0-a.y1<h*0.9&&Math.abs((a.x0+a.x1)-(b.x0+b.x1))/2<h*2.5)
+      cand.push({t:a.t+b.t,x0:Math.min(a.x0,b.x0),y0:a.y0,x1:Math.max(a.x1,b.x1),y1:b.y1,ps:a.ps,two:1});
   }
   const hits=[];
   for(const c of cand){const j=jm(c.t);let best=null,score=0;for(const n of names){const v=sim(n.j,j);if(v>score){score=v;best=n.x;}}
@@ -861,7 +861,10 @@ async function scanMods(img){
   for(const c of hits)if(!keep.some(k=>Math.min(k.x1,c.x1)>Math.max(k.x0,c.x0)&&Math.min(k.y1,c.y1)>Math.max(k.y0,c.y0)))keep.push(c);
   // 칸 간격 → 카드 크기 기준 (2223px 캡처에서 276px)
   const gaps=[];for(const a of keep){let m=1e9;for(const b of keep){const d=b.cx-a.cx;if(d>W*0.06&&Math.abs(b.cy-a.cy)<W*0.015)m=Math.min(m,d);}if(m<1e9)gaps.push(m);}
-  const s=(gaps.length?median(gaps):W*0.124)/276;
+  // 카드 크기: 칸 간격은 창 모양에 따라 달라지니, 글자 높이로 잰 값과 어긋나면 글자 쪽을 믿는다
+  const tall=keep.filter(c=>!c.two&&c.score>=0.95).map(c=>c.y1-c.y0),byText=tall.length>2?median(tall)/23.3:0;
+  let s=(gaps.length?median(gaps):W*0.124)/276;if(byText&&Math.abs(s/byText-1)>0.07)s=byText;
+  for(const c of keep)c.agree=new Set(hits.filter(h=>h.name===c.name&&Math.abs(h.cx-c.cx)<60*s&&Math.abs(h.cy-c.cy)<30*s).map(h=>h.ps)).size;
   // 칸은 있는데 못 읽은 자리는 이름 부분만 확대해 다시 읽는다
   if(keep.length>2){
     const uniq=a=>a.sort((p,q)=>p-q).filter((v,i,l)=>!i||v-l[i-1]>60*s);
@@ -885,25 +888,39 @@ async function scanMods(img){
   }
   const {dig}=await getWorkers(),res=[];
   await dig.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789'});
-  // 카드는 일정한 간격의 칸에 있으므로 이름 위치를 칸 가운데로 맞춘다
-  if(keep.length>2){const P=276*s,off=median(keep.map(c=>((c.cx%P)+P)%P));
-    for(const c of keep){const d=((c.cx-off)%P+P*1.5)%P-P/2;if(Math.abs(d)<50*s)c.cx-=d;}
-    const Q=146.5*s,offY=median(keep.map(c=>((c.cy%Q)+Q)%Q));
-    for(const c of keep){const d=((c.cy-offY)%Q+Q*1.5)%Q-Q/2;if(Math.abs(d)<25*s)c.cy-=d;}}
+  // 같은 줄·같은 칸의 카드끼리 가운데 값으로 위치를 맞춘다 (칸 간격을 몰라도 됨)
+  if(keep.length>2)for(const [k,near] of [['cx',60*s],['cy',30*s]]){const at=keep.map(c=>median(keep.filter(q=>Math.abs(q[k]-c[k])<near).map(q=>q[k])));keep.forEach((c,n)=>{c[k]=at[n];});}
+  // 이름 확인: 한 번만 읽혔거나, 앞말이 붙은 더 긴 이름이 있는 카드는 이름 자리를 확대해 다시 읽는다
+  {
+    const todo=keep.filter(c=>c.cx+130*s<=W&&c.cx-130*s>=0&&c.cy-60*s>=0&&c.cy+66*s<=H).map(c=>({c,longer:names.filter(n=>n.x.n!==c.name&&n.x.n.endsWith(' '+c.name))})).filter(q=>q.longer.length||q.c.agree<2);
+    await Promise.all(kors.map(async w=>{await w.setParameters({tessedit_pageseg_mode:'6'});for(let q;q=todo.shift();){const {c,longer}=q,cnt=new Map();
+      for(const th of [90,120,150,105]){
+        const cv=document.createElement('canvas');cv.width=Math.round(250*s*(3/s));cv.height=Math.round(64*s*(3/s));const g=cv.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(img,c.cx-125*s,c.cy-32*s,250*s,64*s,0,0,cv.width,cv.height);
+        const im=g.getImageData(0,0,cv.width,cv.height),p=im.data;for(let i=0;i<p.length;i+=4){const v=Math.max(p[i],p[i+1],p[i+2])>th?0:255;p[i]=p[i+1]=p[i+2]=v;}g.putImageData(im,0,0);
+        const a=rank2(names,jm((await w.recognize(cv)).data.text.replace(/[^가-힣A-Za-z0-9&]/g,'')));if(a.n&&a.a>=0.8){const e=cnt.get(a.n.x.n)||{n:0,a:0};e.n++;e.a=Math.max(e.a,a.a);cnt.set(a.n.x.n,e);}
+      }
+      const long=longer.map(n=>[n.x.n,cnt.get(n.x.n)]).filter(e=>e[1]).sort((a,b)=>b[1].n*b[1].a-a[1].n*a[1].a)[0],own=cnt.get(c.name);
+      if(long&&(long[1].a>=0.88||long[1].n>=2)){c.name=long[0];c.score=long[1].n>=2||long[1].a>=0.95?Math.max(0.95,long[1].a):0.9;}
+      else if(own&&own.n>=2&&own.a>=0.88)c.score=Math.max(c.score,0.93);
+      else if(c.agree<2&&!own){const top=[...cnt].sort((a,b)=>b[1].n-a[1].n)[0];if(top&&top[1].n>=2){c.name=top[0];c.score=top[1].a;}else c.score=Math.min(c.score,0.9);}
+    }}));
+  }
   for(const c of keep){
     if(c.cx+130*s>W||c.cx-130*s<0||c.cy-60*s<0||c.cy+66*s>H)continue;          // 잘린 카드는 뺀다
+    // 붉은 테두리면 아콘 카드
+    const archon=names.find(n=>n.x.n==='아콘 '+c.name);
+    if(archon){const e=sg.getImageData(Math.max(0,Math.round(c.cx-125*s)),Math.round(c.cy-45*s),Math.round(250*s),Math.round(110*s)).data;let red=0;
+      for(let i=0;i<e.length;i+=4)if(e[i]>150&&e[i+1]<70&&e[i+2]<70)red++;if(red>250*s*s){c.name=archon.x.n;c.score=0.95;}}
     // 랭크 점: 이름 아래에서 12.9px 간격으로 이어지는 밝은 점의 개수
     const m=(DATA.mods||[]).find(v=>v.n===c.name)?.m||0;let rank=0;
     {
       const x=Math.round(c.cx-100*s),y=Math.round(c.cy+43*s),w=Math.round(200*s),h=Math.round(18*s);
       const d=sg.getImageData(x,y,w,h).data;
-      for(let row=0;row<h;row++){
-        let start=-1,prev=-1e9,n=0;
-        for(let col=0;col<=w;col++){const i=(row*w+col)*4,lit=col<w&&d[i+1]>185&&(d[i+2]-d[i]>20||(d[i]>240&&d[i]-d[i+2]>60));
-          if(lit&&start<0)start=col;
-          if(!lit&&start>=0){const len=col-start,mid=(start+col)/2;start=-1;if(len<2*s||len>11*s)continue;
-            n=Math.abs(mid-prev-12.9*s)<=2*s?n+1:1;prev=mid;if(n>=2)rank=Math.max(rank,n);}}
-      }
+      // 점은 이름 가운데를 기준으로 m개가 12.9 간격으로 놓인다. 자리마다 켜졌는지 보고, 왼쪽부터 어디까지 켜졌는지 센다
+      if(m){const lit=[];for(let q=0;q<m;q++){const mx=100*s+(q-(m-1)/2)*12.9*s;let n=0;
+        for(let row=0;row<h;row++)for(let col=Math.max(0,Math.round(mx-4*s));col<=Math.min(w-1,mx+4*s);col++){const i=(row*w+col)*4;if(d[i+1]>185&&(d[i+2]-d[i]>20||(d[i]>240&&d[i]-d[i+2]>60)))n++;}
+        lit.push(n>=3*s*s);}
+        const last=lit.lastIndexOf(true)+1,on=lit.filter(Boolean).length;rank=on>=last*0.7?last:0;if(on<2&&m>3)rank=0;}
       if(m)rank=Math.min(rank,m);
     }
     // 왼쪽 위 개수 (수량 표시가 없으면 1개)
@@ -927,27 +944,8 @@ async function scanMods(img){
       const m=(await dig.recognize(cv)).data.text.match(/\d+/);
       if(m&&+m[0]>0)qty=+m[0];else qsure=false;
     }
-    // '아콘 ○○'처럼 앞말이 붙은 카드는 앞 글자가 흐려 빠질 수 있어, 이름 자리를 확대해 다시 읽는다
-    const longer=names.filter(n=>/^(아콘|새크리피셜|움브랄) /.test(n.x.n)&&n.x.n.endsWith(' '+c.name));
-    if(longer.length){
-      let found=null,top=0;
-      await kor.setParameters({tessedit_pageseg_mode:'6'});
-      for(const th of [90,120]){
-        const cv=document.createElement('canvas');cv.width=Math.round(250*s*3);cv.height=Math.round(64*s*3);
-        const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(img,c.cx-125*s,c.cy-32*s,250*s,64*s,0,0,cv.width,cv.height);
-        const im=g.getImageData(0,0,cv.width,cv.height),q=im.data;
-        for(let i=0;i<q.length;i+=4){const v=Math.max(q[i],q[i+1],q[i+2])>th?0:255;q[i]=q[i+1]=q[i+2]=v;}
-        g.putImageData(im,0,0);
-        const j=jm((await kor.recognize(cv)).data.text.replace(/\n/g,''));
-        for(const n of [...longer,...names.filter(n=>n.x.n===c.name)]){const v=sim(n.j,j);if(v>top){top=v;found=n.x.n;}}
-      }
-      // 붉은 테두리(아콘 카드)인지 확인
-      const e=sg.getImageData(Math.max(0,Math.round(c.cx-125*s)),Math.round(c.cy-45*s),Math.round(250*s),Math.round(110*s)).data;let red=0;
-      for(let i=0;i<e.length;i+=4)if(e[i]>150&&e[i+1]<70&&e[i+2]<70)red++;
-      const archon=longer.find(n=>n.x.n==='아콘 '+c.name);
-      if(archon&&red>250*s*s){c.name=archon.x.n;c.score=Math.min(c.score,0.9);}
-      else if(found&&found!==c.name&&top>=0.8){c.name=found;c.score=Math.min(c.score,0.9);}
-    }
+    // 개수가 적힌 카드는 겹쳐 놓인 것이라 랭크가 없다
+    if(qty>1)rank=0;
     const thumb=document.createElement('canvas');thumb.width=120;thumb.height=70;
     thumb.getContext('2d').drawImage(img,c.cx-130*s,c.cy-62*s,260*s,150*s,0,0,120,70);
     res.push({name:c.name,score:c.score,qty,tag:white>25*s*s,rank,nok:c.score>=0.93,qok:qsure,sure:qsure&&c.score>=0.93,thumb:thumb.toDataURL('image/jpeg',0.8),x:c.cx,y:c.cy,s});
