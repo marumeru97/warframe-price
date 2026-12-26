@@ -173,7 +173,7 @@ caption.ok{background:#103322;color:#6fe0a4;border-left:4px solid #3ecf8e}
 <div id="astatus"></div><table id="afound"></table><datalist id="anames"></datalist><table id="aread"></table><button type="button" id="aclear" hidden>읽은 기록 지우기</button></section>
 <section><h2>아케인 목록</h2><div class="sub">종합 추천 = 0랭 가격 40% · 판매량 35% · 시기 25%. '지금 팔까'는 최근 7일과 90일 거래가 비교이며 참고용입니다. 판매량은 최근 7일 기준으로 아주 많음(140개 이상) · 많음(70 이상) · 보통(14 이상) · 적음(1 이상)입니다.</div><div class="tool"><input id="arcq" placeholder="이름 검색" size="20"> <select id="arcf"><option value="">전체</option><option value="dup">중복만 (2개 이상)</option><option value="none">없는 것만</option></select> <select id="arcsort"><option value="best">종합 추천</option><option value="money">돈 되는 순 (가격×판매량)</option><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select></div><div class="bars" id="arcbars"></div><table id="arclist"></table><div class="sub" id="arcmore"></div><button id="arcbtn">더 보기</button></section>
 <section><h2>팔 아케인 추천</h2><div class="sub">보유 칸에 <b>0랭 낱장 개수</b>를 넣으세요(풀랭 1개 = 5랭 기준 21개). 2세트 이상 가진 것만 추천하고 1세트는 남깁니다.</div><table id="arcrec"></table></section>
-<section><h2>갈아서 보스퍼로 바꿀 것</h2><div class="sub">내 <b>0랭 낱장</b> 중에서 파는 것보다 가는 게 나은 것만 고릅니다. 갈았을 때 값은 <b>👑 1등 묶음을 뽑을 때의 평균</b>이라 실제로는 더 나올 수도 덜 나올 수도 있습니다. 최근 7일 판매가 14개 미만이면 안 팔린다고 보고 파는 값을 0으로 칩니다. 랭크 올린 카드는 계산에서 뺍니다.</div>
+<section><h2>갈아서 보스퍼로 바꿀 것</h2><div class="sub">내 <b>0랭 낱장</b> 중에서 파는 것보다 가는 게 <b>20% 이상</b> 나은 것만 고릅니다. 차이가 그보다 작으면 '비슷함'으로 보고 추천에서 뺍니다(손해 적은 순에서 볼 수 있음). 갈았을 때 값은 <b>👑 1등 묶음을 뽑을 때의 평균</b>이라 실제로는 더 나올 수도 덜 나올 수도 있습니다. 최근 7일 판매가 14개 미만이면 안 팔린다고 보고 파는 값을 0으로 칩니다. 랭크 올린 카드는 계산에서 뺍니다.</div>
 <div class="tool"><select id="vossort"><option value="gain">이득 큰 순</option><option value="cheap">손해 적은 순</option></select> <label><input type="checkbox" id="voskeep"> 풀랭 1개 만들 몫은 남기기</label></div><div class="tiles" id="vostiles"></div><table id="vosrec"></table></section>
 <section><h2>보스퍼 뽑기 순위</h2><div class="sub">지금 시세로 계산한 <b>평균값</b>입니다. 최근 7일 판매가 14개 미만인 아케인은 0플로 칩니다. 한두 번 뽑으면 크게 다를 수 있고, 묶음마다 크레딧 5만이 듭니다.</div><div class="bars" id="packbars"></div><table id="packs"></table></section>
 </div>
@@ -440,7 +440,7 @@ function bars(id,title,rows,unit){
   $(id).innerHTML=rows.length?'<div class="cap">'+title+'</div>'+rows.map(([n,v])=>'<div class="bar" title="'+esc(n)+' · '+v.toLocaleString()+unit+'"><span>'+esc(n)+'</span><div><i style="width:'+v/max*100+'%"></i></div><b>'+v.toLocaleString()+unit+'</b></div>').join(''):'';
 }
 const BAR={replist:'1,000당',packs:'평균 (플)',plat:'플(개당)',pick:'1플당 두캇'};
-const PILL={'두캇으로 바꾸기':'alt','유저에게 팔기':'good','🔥 잘 팔림':'hot','보통':'mid','안 팔림':'low','💰 판매':'good','🎲 해체':'alt','두캇':'alt','플래티넘':'good'};
+const PILL={'갈기 — 평균 이득 큼':'good','갈기 — 어차피 안 팔림':'good','비슷함 — 안 갈아도 됨':'mid','팔기 — 갈면 손해':'low','두캇으로 바꾸기':'alt','유저에게 팔기':'good','🔥 잘 팔림':'hot','보통':'mid','안 팔림':'low','💰 판매':'good','🎲 해체':'alt','두캇':'alt','플래티넘':'good'};
 const later=f=>setTimeout(f,0);
 const RANKED=['pick','plat','sets','arclist','modlist','arcrec','modrec','packs','replist','vosrec'];
 const table=(el,head,body)=>{const t=$(el),a=document.activeElement,keep=a&&a.tagName==='INPUT'&&t.contains(a)?Object.entries(a.dataset)[0]:null;
@@ -542,7 +542,7 @@ function packValues(){
 }
 let perVos=0;                                       // 1보스퍼의 플래티넘 가치 (가장 좋은 묶음 기준)
 const disValue=x=>(VOS[nk(x.n)]||0)*perVos;
-const advice=x=>!VOS[nk(x.n)]?'-':disValue(x)>real(x)?'🎲 해체':'💰 판매';
+const advice=x=>!VOS[nk(x.n)]?'-':disValue(x)>=real(x)*1.2&&disValue(x)>0?'🎲 해체':'💰 판매';
 function drawVosfor(){
   const v=packValues();perVos=(v[0]?.ev||0)/200;
   bars('packbars','묶음 1개(200보스퍼)를 뽑으면 평균 얼마',v.map(p=>[p.n,Math.round(p.ev*10)/10]),'플');
@@ -557,17 +557,18 @@ function vosPlan(){
     const up=Object.entries(arcCards).reduce((a,[k,q])=>{const [n,r]=k.split('|');return n===x.n&&+r>0?a+q*need(+r):a;},0);
     const n=Math.min(Math.max(0,total-up),keep?Math.max(0,total-need(x.m)):1e9);if(!n)return null;
     const sell=real(x), sells=sell>0, dis=v*perVos;
-    return {x,n,v,sells,sell,dis,gain:(dis-sell)*n,per:sell?v/sell:Infinity};
+    return {x,n,v,sells,sell,dis,gain:(dis-sell)*n,
+      say:!sells?'갈기 — 어차피 안 팔림':dis>=sell*1.2?'갈기 — 평균 이득 큼':dis>sell*0.8?'비슷함 — 안 갈아도 됨':'팔기 — 갈면 손해',per:sell?v/sell:Infinity};
   }).filter(Boolean);
 }
 function drawVos(){
-  const cheap=$('vossort').value==='cheap', all=vosPlan(), good=all.filter(p=>p.gain>0);
+  const cheap=$('vossort').value==='cheap', all=vosPlan(), good=all.filter(p=>p.say.startsWith('갈기'));
   const list=(cheap?all:good).sort((a,b)=>cheap?(b.per-a.per||b.v*b.n-a.v*a.n):b.gain-a.gain);
   const V=good.reduce((a,p)=>a+p.v*p.n,0), S=good.reduce((a,p)=>a+p.sell*p.n,0), best=packValues()[0];
   tiles('vostiles',[['추천대로 갈면',V.toLocaleString()+' 보스퍼',best?best.n+' '+Math.floor(V/200)+'번 뽑기':''],
     ['뽑기 평균 가치','약 '+Math.round(V*perVos).toLocaleString()+'플','그냥 팔면 약 '+S.toLocaleString()+'플'],
     ['예상 이득','+'+Math.round(V*perVos-S).toLocaleString()+'플','평균값이라 보장은 아님']]);
-  table('vosrec',['아케인','갈 개수','나오는 보스퍼','팔면 (플)','갈면 평균 (플)','차이 (플)','1플당 보스퍼','이유'],list.map(p=>tr([esc(p.x.n),p.n,(p.v*p.n).toLocaleString(),p.sell?p.sell*p.n:'0',(p.dis*p.n).toFixed(1),(p.gain>0?'+':'')+p.gain.toFixed(1),p.sell?p.per.toFixed(1):'손해 없음',!p.sells?'잘 안 팔림':p.gain>0?'갈면 더 이득':'파는 게 나음'],p.gain>0?'ok':'')));
+  table('vosrec',['아케인','갈 개수','나오는 보스퍼','팔면 (플)','갈아서 뽑으면 평균 (플)','차이 (플)','1플당 보스퍼','어떻게 할까'],list.map(p=>tr([esc(p.x.n),p.n,(p.v*p.n).toLocaleString(),p.sell?p.sell*p.n:'0',(p.dis*p.n).toFixed(1),(p.gain>0?'+':'')+p.gain.toFixed(1),p.sell?p.per.toFixed(1):'손해 없음',p.say],p.say.startsWith('갈기')?'ok':'')));
 }
 // 아케인 화면 읽기: 이름 덩어리를 찾고, 카드 왼쪽 위 'x숫자'와 아래 다이아(랭크)를 읽는다
 async function scanArcanes(img){
