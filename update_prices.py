@@ -116,8 +116,8 @@ def main():
             h = history(slug)
             v0, s0, a0, n0 = h.get(0, NONE)
             vm, sm, am, nm = h.get(m, NONE) if m else NONE
-            p0 = lowest(slug, 0 if m else None, n0)
-            pm = lowest(slug, m, nm) if m else None
+            p0 = lowest(slug, 0 if m else None, n0 or s0 or a0)
+            pm = lowest(slug, m, nm or sm or am) if m else None
             out["arcanes"].append({"n": name(i), "m": m, "p0": p0 or s0, "pm": pm or sm, "v0": v0, "vm": vm,
                                    "s0": s0, "a0": a0, "sm": sm, "am": am})
         elif "mod" in tags and "set" not in tags:
@@ -130,14 +130,14 @@ def main():
         elif "prime" in tags:
             if "set" in tags:
                 v, s, a, n = history(slug).get(0, NONE)
-                p = lowest(slug, None, n)
+                p = lowest(slug, None, n or s or a)
                 if p:
                     k = name(i).split(" 프라임")[0]
                     out["sets"][k] = p
                     out["setstat"][k] = {"v": v, "s": s, "a": a}
             else:
                 v, s, a, n = history(slug).get(0, NONE)
-                out["items"].append({"name": name(i), "price": lowest(slug, None, n), "v": v, "s": s, "a": a, "d": i.get("ducats")})
+                out["items"].append({"name": name(i), "price": lowest(slug, None, n or s or a), "v": v, "s": s, "a": a, "d": i.get("ducats")})
     print({k: len(out[k]) for k in ("items", "sets", "arcanes", "mods")}, "요청", calls, "실패", fails)
     # 많이 실패하면 저장하지 않는다 (기존 페이지가 그대로 남음)
     if fails > calls * 0.2 or not (out["items"] and out["arcanes"] and out["mods"]):
