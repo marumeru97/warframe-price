@@ -140,7 +140,7 @@ caption.ok{background:#103322;color:#6fe0a4;border-left:4px solid #3ecf8e}
 <div class="tile"><span>유저에게 팔면</span><b id="k2">0</b><span>플래티넘 (현재 가격 기준)</span></div>
 <div class="tile"><span>내 부품</span><b id="k3">0</b><span id="k3s"></span></div></div>
 <section id="drop"><h2>부품 읽기</h2>
-<button id="scan" class="main">▶ 화면 스캔 시작</button>
+<button id="scan" class="main">▶ 화면 스캔 시작</button> <button type="button" id="clear">내 부품 모두 지우기</button>
 <div class="sub">누르고 <b>워프레임 창</b>을 고른 뒤, 두캇 거래소 목록을 넘기다가 잠깐 멈추면 자동으로 찍힙니다. <b>"띠링"</b> 소리가 나면 바로 넘기세요. 확실하게 읽은 것은 목록에 바로 들어갑니다. 게임은 <b>창 모드나 테두리 없는 창</b>이어야 합니다.</div>
 <details><summary>스캔이 안 되면: 캡처 붙여넣기</summary><div class="sub">Win+Shift+S로 캡처한 뒤 Ctrl+V, 또는 그림 파일 고르기</div><input type="file" id="file" accept="image/*" multiple></details>
 <div id="sig" hidden></div>
@@ -153,7 +153,7 @@ caption.ok{background:#103322;color:#6fe0a4;border-left:4px solid #3ecf8e}
 <section><h2>내 부품</h2>
 <input id="q" list="names" placeholder="부품 이름 검색" size="28"><datalist id="names"></datalist> <button id="add">추가</button>
 <select id="invf"><option value="">전체</option><option value="플래티넘">유저에게 팔기</option><option value="두캇">두캇으로 바꾸기</option><option value="보관">남겨두기</option><option value="가격확인">가격 확인 필요</option></select> <select id="invsort"><option value="verdict">할 일 순</option><option value="price">비싼 순</option><option value="qty">많이 가진 순</option><option value="name">이름 순</option></select> <label><input type="checkbox" id="duponly"> 중복만</label> <button id="copy">엑셀에 붙여넣게 복사</button>
-<table id="inv"></table><button id="clear">내 부품 모두 지우기</button></section>
+<table id="inv"></table></section>
 <section data-closed><h2>세트 가격 전체</h2><input id="setq" placeholder="세트 검색" size="20"><div class="bars" id="setbars"></div><table id="sets"></table></section>
 <section data-closed><h2>설정</h2>
 <label>살 모드 수 <input type="number" id="mods" value="2" min="0"></label>
@@ -172,9 +172,9 @@ caption.ok{background:#103322;color:#6fe0a4;border-left:4px solid #3ecf8e}
 <div id="t-arc" hidden>
 <div class="tiles" id="arctiles"></div>
 <section id="adrop"><h2>아케인 읽기</h2><div class="sub">누르고 <b>워프레임 창</b>을 고른 뒤, 게임의 아케인 목록을 조금씩 내리다가 잠깐 멈추면 찍힙니다. <b>"띠링"</b> 소리가 나면 다음으로 내리세요. 랭크 올린 카드는 한 화면에 보이는 장수를 세니 <b>한 줄쯤 겹치게</b> 넘기세요(겹쳐도 두 번 더해지지 않음). 읽은 개수는 아래 목록의 <b>보유</b> 칸에 들어갑니다.</div>
-<button id="ascan" class="main">▶ 아케인 화면 스캔 시작</button>
+<button id="ascan" class="main">▶ 아케인 화면 스캔 시작</button> <button type="button" id="aclear" hidden>읽은 기록 지우기</button>
 <details><summary>스캔이 안 되면: 캡처 붙여넣기</summary><div class="sub">Win+Shift+S로 캡처한 뒤 Ctrl+V, 또는 그림 파일 고르기</div><input type="file" id="afile" accept="image/*" multiple></details>
-<div id="astatus"></div><table id="afound"></table><datalist id="anames"></datalist><table id="aread"></table><button type="button" id="aclear" hidden>읽은 기록 지우기</button></section>
+<div id="astatus"></div><table id="afound"></table><datalist id="anames"></datalist><table id="aread"></table></section>
 <section><h2>아케인 목록</h2><div class="sub">종합 추천 = 0랭 가격 40% · 판매량 35% · 시기 25%. '지금 팔까'는 최근 7일과 90일 거래가 비교이며 참고용입니다. 판매량은 최근 7일 기준으로 아주 많음(140개 이상) · 많음(70 이상) · 보통(14 이상) · 적음(1 이상)입니다.</div><div class="tool"><input id="arcq" placeholder="이름 검색" size="20"> <select id="arcf"><option value="">전체</option><option value="dup">중복만 (2개 이상)</option><option value="none">없는 것만</option></select> <select id="arcsort"><option value="best">종합 추천</option><option value="money">돈 되는 순 (가격×판매량)</option><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select></div><div class="bars" id="arcbars"></div><table id="arclist"></table><div class="sub" id="arcmore"></div><button id="arcbtn">더 보기</button></section>
 <section><h2>팔 아케인 추천</h2><div class="sub">보유 칸에 <b>0랭 낱장 개수</b>를 넣으세요(풀랭 1개 = 5랭 기준 21개). 2세트 이상 가진 것만 추천하고 1세트는 남깁니다.</div><table id="arcrec"></table></section>
 <section><h2>갈아서 보스퍼로 바꿀 것</h2><div class="sub">내 <b>0랭 낱장</b> 중에서 파는 것보다 가는 게 <b>20% 이상</b> 나은 것만 고릅니다. 차이가 그보다 작으면 '비슷함'으로 보고 추천에서 뺍니다(손해 적은 순에서 볼 수 있음). 갈았을 때 값은 <b>👑 1등 묶음을 뽑을 때의 평균</b>이라 실제로는 더 나올 수도 덜 나올 수도 있습니다. 최근 7일 판매가 14개 미만이면 안 팔린다고 보고 파는 값을 0으로 칩니다. 랭크 올린 카드는 계산에서 뺍니다.</div>
@@ -184,9 +184,9 @@ caption.ok{background:#103322;color:#6fe0a4;border-left:4px solid #3ecf8e}
 <div id="t-mod" hidden>
 <div class="tiles" id="modtiles"></div>
 <section id="mdrop"><h2>모드 읽기</h2><div class="sub">게임 모드 화면의 정렬을 <b>수량</b>으로 바꾸면 카드 왼쪽 위에 개수가 보입니다. 누르고 <b>워프레임 창</b>을 고른 뒤, 목록을 넘기다가 잠깐 멈추면 찍힙니다. <b>잘린 카드는 건너뛰니</b>, 온전히 보이게 겹쳐서 넘기세요(겹쳐도 두 번 더해지지 않음). 0랭은 <b>여분</b> 칸에 들어갑니다.</div>
-<button id="mscan" class="main">▶ 모드 화면 스캔 시작</button>
+<button id="mscan" class="main">▶ 모드 화면 스캔 시작</button> <button type="button" id="mclear" hidden>읽은 기록 지우기</button>
 <details><summary>스캔이 안 되면: 캡처 붙여넣기</summary><div class="sub">Win+Shift+S로 캡처한 뒤 Ctrl+V, 또는 그림 파일 고르기</div><input type="file" id="mfile" accept="image/*" multiple></details>
-<div id="mstatus"></div><table id="mfound"></table><datalist id="mnames"></datalist><table id="mread"></table><button type="button" id="mclear" hidden>읽은 기록 지우기</button></section>
+<div id="mstatus"></div><table id="mfound"></table><datalist id="mnames"></datalist><table id="mread"></table></section>
 <section><h2>모드 목록</h2><div class="sub">종합 추천 = 0랭 가격 40% · 판매량 35% · 시기 25%. '지금 팔까'는 최근 7일과 90일 거래가 비교이며 참고용입니다. 판매량은 최근 7일 기준으로 아주 많음(140개 이상) · 많음(70 이상) · 보통(14 이상) · 적음(1 이상)입니다.</div><div class="tool"><input id="modq" placeholder="이름 검색" size="20"> <select id="modf"><option value="">전체</option><option value="dup">중복만 (2개 이상)</option><option value="none">없는 것만</option></select> <select id="modsort"><option value="best">종합 추천</option><option value="money">돈 되는 순 (가격×판매량)</option><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select></div><div class="bars" id="modbars"></div><table id="modlist"></table><div class="sub" id="modmore"></div><button id="modbtn">더 보기</button></section>
 <section><h2>중복 모드</h2><div class="sub">여분 칸에 팔 수 있는 <b>0랭 개수</b>를 넣으세요. 풀랭 가격은 강화 비용(엔도·크레딧)을 빼지 않은 값입니다.</div><table id="modrec"></table></section>
 </div>
