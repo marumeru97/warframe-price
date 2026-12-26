@@ -270,8 +270,9 @@ function colorMap(img,x,y,w,h,k,T,D){
 }
 const rank2=(names,j)=>{let a=0,b=0,n=null;for(const q of names){const v=sim(q.j,j);if(v>a){b=a;a=v;n=q;}else if(v>b)b=v;}return {n,a,b};};
 // 화면 전체에서 아는 이름을 찾아 칸 간격·기준점·글자색을 구한다
-async function findGrid(img,names,kor,ratios,x0=0,x1=img.width){
+async function findGrid(img,names,kor,x0=0,x1=img.width){
   const W=img.width,H=img.height,k=W<1500?Math.min(2,2200/W):1;
+  let hits=[],L=[];const pass=async k=>{
   const map=contrastMap(img,x0,0,x1-x0,H,k,Math.round(W*k*0.009));
   await kor.setParameters({tessedit_pageseg_mode:'11'});
   const {data}=await kor.recognize(map,{},{blocks:true}),lines=[];
@@ -279,27 +280,24 @@ async function findGrid(img,names,kor,ratios,x0=0,x1=img.width){
     // 옆 카드 이름과 한 줄로 붙은 것은 낱말 사이가 넓은 곳에서 나눈다
     let cur=null;for(const w of l.words){const q=w.bbox,h=q.y1-q.y0;if(cur&&q.x0-cur.x1<Math.max(h,cur.y1-cur.y0)*0.75){cur.t+=w.text;cur.x1=q.x1;cur.y0=Math.min(cur.y0,q.y0);cur.y1=Math.max(cur.y1,q.y1);}else{cur={t:w.text,x0:q.x0,y0:q.y0,x1:q.x1,y1:q.y1};lines.push(cur);}}
   }
-  const L=lines.filter(l=>(l.t.match(/[가-힣]/g)||[]).length>=2).map(l=>({t:l.t,x0:l.x0/k+x0,y0:l.y0/k,x1:l.x1/k+x0,y1:l.y1/k})),cand=[...L];
+  L=lines.filter(l=>(l.t.match(/[가-힣]/g)||[]).length>=2).map(l=>({t:l.t,x0:l.x0/k+x0,y0:l.y0/k,x1:l.x1/k+x0,y1:l.y1/k}));const cand=[...L];
   for(const a of L)for(const b of L){const h=a.y1-a.y0;if(b!==a&&b.y0>a.y0+h*0.5&&b.y0-a.y1<h*0.8&&Math.abs(a.x0+a.x1-b.x0-b.x1)/2<h*1.5)cand.push({t:a.t+b.t,x0:Math.min(a.x0,b.x0),y0:a.y0,x1:Math.max(a.x1,b.x1),y1:b.y1,two:h});}
   for(const a of cand.filter(c=>c.two))for(const b of L){const h=a.two;if(b.y0>a.y0+h*1.6&&b.y0-a.y1<h*0.8&&b.y0>a.y1-h*0.5&&Math.abs(a.x0+a.x1-b.x0-b.x1)/2<h*1.5)cand.push({t:a.t+b.t,x0:Math.min(a.x0,b.x0),y0:a.y0,x1:Math.max(a.x1,b.x1),y1:b.y1});}
-  let hits=[];for(const c of cand){const r=rank2(names,jamo(c.t));if(r.n&&r.a>=0.8)hits.push({...c,score:r.a,cx:(c.x0+c.x1)/2});}
+  for(const c of cand){const r=rank2(names,jamo(c.t));if(r.n&&r.a>=0.8)hits.push({...c,score:r.a,cx:(c.x0+c.x1)/2});}
+  };
+  await pass(k);if(hits.length<12)await pass(W*k>1700?k*0.78:k*1.3);
   hits.sort((a,b)=>b.score-a.score||(b.y1-b.y0)-(a.y1-a.y0));
   hits=hits.filter((c,i)=>!hits.slice(0,i).some(q=>Math.abs(q.cx-c.cx)<(c.y1-c.y0)*2&&Math.abs(q.y1-c.y1)<(c.y1-c.y0)*1.5));
   if(hits.length<2)return null;
-  // 칸 간격: 가로와 세로가 다를 수 있어 따로 잰다
-  const gx=[],gy=[];for(const a of hits)for(const b of hits){const dx=b.cx-a.cx,dy=b.y1-a.y1;if(dx>W*0.045&&dx<W*0.22&&Math.abs(dy)<W*0.006)gx.push(dx);if(dy>W*0.045&&dy<W*0.22&&Math.abs(dx)<W*0.006)gy.push(dy);}
-  const peakOf=g=>{let P=0,bn=0;for(const v of g){const s=g.filter(q=>Math.abs(q-v)<v*0.02);if(s.length>bn||(s.length===bn&&v<P)){bn=s.length;P=median(s);}}return P;};
-  let Px=peakOf(gx),Py=peakOf(gy);if(!Px&&!Py)return null;
-  const T5=W*0.0045,off=(v,o,P)=>{const d=(v-o)/P;return (d-Math.round(d))*P;};
-  const vote=(px,py)=>hits.map(h=>hits.filter(q=>Math.abs(off(q.cx,h.cx,px))<T5&&Math.abs(off(q.y1,h.y1,py))<T5)).sort((a,b)=>b.length-a.length)[0];
-  // 띄엄띄엄 읽혀 두세 배로 잡혔거나 한쪽을 못 잰 경우까지 후보로 놓고, 가장 많은 이름이 들어맞는 간격을 고른다
-  const cx=new Set(),cy=new Set();for(const n of [1,2,3]){if(Px)cx.add(Px/n);if(Py)cy.add(Py/n);}
-  if(!Px)for(const v of [...cy])cx.add(v);if(!Py)for(const v of [...cx])cy.add(v);
-  let good=[],bestS=-1;for(const px of cx)for(const py of cy){if(px<W*0.045||py<W*0.045||py/px<0.9||py/px>1.2)continue;const v=vote(px,py),sc=v.length+(px+py)/W;if(sc>bestS+0.0001&&(sc>bestS+1.5||bestS<0||(px+py)/W>0)){if(sc>bestS){bestS=sc;good=v;Px=px;Py=py;}}}
-  if(good.length<2)return null;
-  // 세로 간격은 화면마다 가로의 몇 배인지 정해져 있다. 잰 값과 가까운 배수로 고정해 흔들림을 없앤다
-  let fixY=false;const known=(ratios||[]).map(q=>q*Px).filter(v=>Math.abs(v-Py)<Py*0.15).map(v=>({v,g:vote(Px,v)})).sort((a,b)=>b.g.length-a.g.length||Math.abs(a.v-Py)-Math.abs(b.v-Py))[0];
-  if(known&&known.g.length>=2){Py=known.v;good=known.g;fixY=true;}
+  // 칸 간격: 가로와 세로를 따로 잰다. 이름 두 개 사이 거리(를 1~6으로 나눈 값)를 모두 후보로 놓고, 가장 많은 이름이 줄 맞는 간격을 고른다
+  const T5=W*0.0045,off=(v,o,P)=>{const d=(v-o)/P;return (d-Math.round(d))*P;},wt=h=>h.score>=0.97?1:h.score>=0.9?0.6:0.35;
+  const wide=Math.max(...hits.filter(h=>h.score>=0.97).map(h=>h.x1-h.x0),W*0.045),tall=median(L.map(l=>l.y1-l.y0));
+  const best1=(key,lo,hi)=>{const cs=[];for(const a of hits)for(const b of hits){const d=b[key]-a[key];if(d>lo)for(let n=1;n<=6;n++)if(d/n>=lo&&d/n<=hi)cs.push(d/n);}
+    let P=0,bs=-1;for(const p of cs){let m=0;for(const a of hits){let t=0;for(const q of hits)if(Math.abs(off(q[key],a[key],p))<T5)t+=wt(q);if(t>m)m=t;}const sc=m+0.7*Math.log2(p/W);if(sc>bs||bs===-1){bs=sc;P=p;}}return P;};
+  let Px=best1('cx',wide*0.98,W*0.22),Py=best1('y1',Math.max(tall*4.5,W*0.045),W*0.22);if(!Px&&!Py)return null;
+  Px=Px||Py;Py=Py||Px;if(Py/Px<0.85||Py/Px>1.25)Py=Px*1.03;
+  const vote=(px,py)=>hits.map(h=>hits.filter(q=>Math.abs(off(q.cx,h.cx,px))<T5&&Math.abs(off(q.y1,h.y1,py))<T5)).sort((a,b)=>b.reduce((t,q)=>t+wt(q),0)-a.reduce((t,q)=>t+wt(q),0))[0];
+  const good=vote(Px,Py),fixY=false;if(good.length<2)return null;
   const P=Px;
   // 이름 상자가 조금 어긋난 것(아래 무늬까지 묶인 것)은 빼고 맞춘다
   const o=good[0],fit=(key,P,fixed)=>{const at=q=>Math.round((q[key]-o[key])/P);
@@ -307,7 +305,6 @@ async function findGrid(img,names,kor,ratios,x0=0,x1=img.width){
     const all=good.map(at),n=use.map(at),v=use.map(q=>q[key]),mn=n.reduce((a,x)=>a+x,0)/n.length,mv=v.reduce((a,x)=>a+x,0)/v.length;
     const sx=n.reduce((a,x)=>a+(x-mn)**2,0),p=!fixed&&sx>=2?n.reduce((a,x,i)=>a+(x-mn)*(v[i]-mv),0)/sx:P;return {p,at:mv-mn*p,min:Math.min(...all),max:Math.max(...all)};};
   const X=fit('cx',Px);
-  if(fixY)Py*=X.p/Px;
   const Y=fit('y1',Py,fixY);
   // 글자색: 이름 자리에서 가장 도드라진 점들의 가운데 값
   const px=[],share=new Map(),binOf=c=>c.map(v=>v>>4).join();for(const q of good.slice(0,16)){const w=q.x1-q.x0,h=q.y1-q.y0,m=contrastMap(img,q.x0,q.y0,w,h,1,Math.round(P*0.12)),mp=m.getContext('2d').getImageData(0,0,m.width,m.height).data,op=rgb(img,q.x0,q.y0,w,h).d.data;
@@ -319,22 +316,99 @@ async function findGrid(img,names,kor,ratios,x0=0,x1=img.width){
   const T=[0,1,2].map(i=>median(near.map(c=>c[i])));
   return {P,X,Y,T,good:good.length};
 }
+// 바탕색→글자색으로 얼마나 가까운지를 그대로 진하기로 쓴 그림 (가는 획이 살아남는다)
+function inkMap(img,x,y,w,h,k,T){
+  const m=inkParts(img,x,y,w,h,T,k),c=document.createElement('canvas');c.width=m.W+40;c.height=m.H+40;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+  const d=g.createImageData(m.W,m.H);for(let q=0;q<m.v.length;q++){d.data[q*4]=d.data[q*4+1]=d.data[q*4+2]=255-255*Math.min(1,Math.max(0,(m.v[q]-0.15)/0.7));d.data[q*4+3]=255;}
+  g.putImageData(d,20,20);return c;
+}
 // 칸 하나의 이름을 여러 방식으로 읽는다. 비슷한 이름과 헷갈릴 만하면 끝까지 읽어 다수결로 정한다
 async function readName(img,x,y0,w,h0,s,T,names,kor,small){
-  const sum=new Map();let tries=0;
-  for(const [k,D,sm] of [[2.4,110],[2.4,110,1],[3,80],[3,80,1],[2.4,150,1],[2,95],[3.4,120],[0,0,1]]){
-    const h=sm&&small?small:h0,y=y0+h0-h,m=k?colorMap(img,x,y,w,h,k/s,T,D):contrastMap(img,x,y,w,h,2.4/s,16);
-    const j=jamo((await kor.recognize(m)).data.text.replace(/[^가-힣A-Za-z0-9&]/g,''));if(j.length<4)continue;
+  const sum=new Map();let tries=0,neuro=false;
+  for(const [k,D,sm] of [[2.4,110],[2.4,150,1],[2.4,110,1],[2.4,-1],[2.9,-1,1],[2.4,150],[3,80],[3,80,1],[2,95],[3.4,120],[0,0,1]]){
+    const h=sm&&small?small:h0,y=y0+h0-h,m=D<0?inkMap(img,x,y,w,h,k/s,T):k?colorMap(img,x,y,w,h,k/s,T,D):contrastMap(img,x,y,w,h,2.4/s,16);
+    const txt=(await kor.recognize(m)).data.text.replace(/[^가-힣A-Za-z0-9&]/g,''),j=jamo(txt);if(/뉴로|로옵|옵틱|틱스설|로음틱/.test(txt))neuro=true;if(j.length<4)continue;
     const r=rank2(names,j);if(!r.n)continue;tries++;
-    const e=sum.get(r.n)||{n:0,a:0,t:0,g:0};e.n++;e.t+=r.a*r.a;if(r.a>e.a){e.a=r.a;e.g=r.a-r.b;}sum.set(r.n,e);
-    if((r.a>=0.98&&!(sm&&tries<2))||(r.a>0.92&&r.a-r.b>0.1&&!sm)||(e.n>=3&&e.a>0.85&&sum.size===1))break;
+    const e=sum.get(r.n)||{n:0,a:0,t:0,g:0};e.n++;e.t+=r.a**8;if(r.a>e.a){e.a=r.a;e.g=r.a-r.b;}sum.set(r.n,e);
+    // 글자 엔진은 또렷한 그림도 가끔 엉뚱하게 읽는다 → 서로 다른 방식 두 번이 같아야 끝낸다
+    if(e.n>=2&&e.a>=0.88&&![...sum].some(([m,f])=>m!==r.n&&f.a>=0.88))break;
+    if(e.n>=3&&e.a>=0.88&&![...sum].some(([m,f])=>m!==r.n&&f.a>=0.88&&f.n>=2))break;
   }
   // '자이어 프라임 설계도'와 '자이어 프라임 뉴로옵틱스 설계도'처럼 가운데가 빠진 짧은 이름이면, 긴 쪽도 잘 맞았을 때 긴 쪽을 쓴다
   const word=n=>String(n.x.name||n.x.n).split(' ');
   for(const [n] of [...sum]){const a=word(n);for(const [m,f] of sum){const b=word(m);if(b.length>a.length&&f.a>=0.8&&a.every(w=>b.includes(w)))sum.delete(n);}}
-  const L=[...sum].sort((a,b)=>(b[1].a>=0.98)-(a[1].a>=0.98)||b[1].t-a[1].t);if(!L.length)return null;
-  const [n,e]=L[0];
-  return {x:n.x,score:e.a,ok:e.a>=0.98||(e.a>=0.88&&e.g>=0.06)||(e.a>=0.72&&e.g>=0.12)||(e.a>=0.75&&e.n>=3&&e.n>=tries*0.75)};
+  const L=[...sum].sort((a,b)=>b[1].t-a[1].t);if(!L.length)return null;
+  let [n,e]=L[0];
+  if(neuro&&n.x.name&&/ 프라임 설계도$/.test(n.x.name)){const b=names.find(q=>q.x.name===n.x.name.replace(/설계도$/,'뉴로옵틱스 설계도'));if(b)n=b;}
+  const rival=Math.max(0,...L.slice(1).map(([,f])=>f.a>=0.88?f.n:0));
+  return {x:n.x,score:e.a,ok:rival<e.n&&((e.n>=2&&e.a>=0.92)||(e.n>=2&&e.a>=0.85&&e.g>=0.06)||(e.n>=2&&e.a>=0.72&&e.g>=0.12)||(e.n>=3&&e.a>=0.88&&e.g>=0.03)||(e.a>=0.98&&!rival)||(e.a>=0.9&&e.g>=0.15&&!L.slice(1).some(([,f])=>f.a>=0.72))||(e.n>=4&&e.a>=0.78&&e.g>=0.05&&!rival))};
+}
+// ── 개수 숫자 읽기: 표시 칸에서 글자색 덩어리를 떼어 0~9 모양과 직접 비교한다 (아이콘 테두리를 1로 착각하지 않게) ──
+const DIGITS=["000005cffc50000000009ffffff800000005ff6006ff4000000df900009fd000003ff200002ff300007fd000000df70000afa000000afa0000cf70000008fc0000df60000007fd0000df60000006fe0000df60000006fe0000df60000007fd0000bf80000008fc0000afa000000afa00007fd000000df700002ff300002ff300000dfa00009fc0000005ff7007ff400000008ffffff70000000005cffc500000", "000003aff0000000000aeffff0000000000ffffff00000000000007ff00000000000007ff00000000000007ff00000000000007ff00000000000007ff00000000000007ff00000000000007ff00000000000007ff00000000000007ff00000000000007ff00000000000007ff00000000000007ff00000000000007ff00000000000007ff00000000000007ff000000000effffffffff00000effffffffff000", "00003aefeb3000000009fffffff6000000aff7102bff3000006d200000dfb00000000000006ff00000000000004ff10000000000004ff10000000000007fe0000000000000cf90000000000003ff3000000000000bfb0000000000005ff2000000000003ff8000000000001dfc000000000000cfe200000000000bfe200000000000bff300000000000cff311111110000bfffffffffff0000efffffffffff00", "000018dffd8100000005fffffffe2000000ef92005efc00000045000005ff20000000000000ff50000000000000ff40000000000004ff1000000000002df900000000046affb0000000002ffff90000000000189cffd30000000000001afe10000000000000cf900000000000007fe00000000000005ff00000000000008fe00004e2000001ef90000aff82014dff200000affffffff500000004adffd920000", "000000000cff5000000000007fff500000000002ffff50000000000cf9ff50000000006ff2ff5000000001ef61ff500000000afc02ff500000005ff202ff50000001ff7002ff5000000bfc0002ff5000005ff20002ff500000ef600002ff500009ff888889ffa8700dfffffffffffff00788888889ffa8800000000002ff50000000000002ff50000000000002ff50000000000002ff50000000000002ff5000", "000cffffffffe000000dffffffffe000000ef61111111000000ff40000000000000ff30000000000001ff10000000000002ff00110000000003ff9effe910000005fffdcefff4000001a910005ffe00000000000005ff70000000000000efb0000000000000afd00000000000009fe0000000000000bfc0000000000001ff80004d3000000aff2000affa4104bff8000008ffffffff8000000018cffea300000", "0000017cffd8100000001dffffffe3000000dfd5003ce3000008fe1000002000001ff50000000000006fe00000000000009fa0000000000000cf70024410000000ef62cffff8000000ff9fe98bffb00000fff900005ff50000ffa000000bfa0000df60000007fd0000bf80000006fe00008fb0000006fe00003ff100000afb00000df800001ff6000003ff8102cfd00000005fffeffe2000000003aefe910000", "0effffffffffff000efffffffffffd0001111111115ff2000000000000df70000000000007fc0000000000002ff20000000000009fa0000000000002ff30000000000009fd0000000000000ef70000000000004ff20000000000009fe0000000000000dfb0000000000000ff80000000000003ff60000000000005ff40000000000007ff20000000000009ff1000000000000aff0000000000000bff00000000", "000006cffd8100000000bffddffd10000008fe3002cfa000000ef600002ff100001ff200000df400000ff200000cf400000df800000ef1000005ff50005fa00000008ffb21ee100000000cffffe300000002df69fff90000000df50008ffb000007fa000004ff60000cf3000000afc0000ff10000005ff0000ef30000006fe0000bfa000000bfb00003ffa10019ff4000006fffddfff6000000029dffd920000", "000019efea3000000003effefff50000000dfc1007ff3000006ff100009fc00000bf9000001ff30000df5000000cf80000ef40000008fb0000df60000007fd0000afb000000cfe00004ff50000bffe00000bffb89ee9fd0000009ffffc27fc00000001442009fa0000000000000cf70000000000001ff30000000000007fd0000003000002ff6000002fc4015efb0000002effffffc1000000018dffc7000000"].map(h=>Array.from(h,c=>parseInt(c,16)/15));
+// 영역 안의 글자색 덩어리들. 값은 0~1 (바탕→글자색)
+function inkParts(img,x,y,w,h,T,k){
+  const {c,d}=rgb(img,x,y,w,h,k),p=d.data,W=c.width,H=c.height,v=new Float32Array(W*H);
+  const B=[0,1,2].map(ch=>{const a=[];for(let j=0;j<H;j++)for(let i=0;i<Math.max(2,W*0.05);i++)a.push(p[(j*W+i)*4+ch]);return median(a);}),dir=T.map((t,i)=>t-B[i]),L=dir[0]**2+dir[1]**2+dir[2]**2;
+  for(let i=0;i<v.length;i++){const e=[p[i*4]-B[0],p[i*4+1]-B[1],p[i*4+2]-B[2]],t=(e[0]*dir[0]+e[1]*dir[1]+e[2]*dir[2])/L,o=Math.hypot(e[0]-t*dir[0],e[1]-t*dir[1],e[2]-t*dir[2]);v[i]=o>75?0:Math.max(0,Math.min(1,t));}
+  const seen=new Uint8Array(W*H),out=[];
+  for(let s=0;s<v.length;s++){if(seen[s]||v[s]<0.5)continue;const st=[s];seen[s]=1;let x0=W,x1=0,y0=H,y1=0,n=0;const px=[];
+    while(st.length){const q=st.pop(),X=q%W,Y=(q/W)|0;px.push(q);n++;x0=Math.min(x0,X);x1=Math.max(x1,X+1);y0=Math.min(y0,Y);y1=Math.max(y1,Y+1);
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const a=X+dx,b=Y+dy;if(a>=0&&a<W&&b>=0&&b<H&&!seen[b*W+a]&&v[b*W+a]>=0.5){seen[b*W+a]=1;st.push(b*W+a);}}}
+    out.push({x0,x1,y0,y1,n});}
+  return {parts:out.sort((a,b)=>a.x0-b.x0),v,W,H};
+}
+function digitOf(m,b){
+  const h=b.y1-b.y0,w=b.x1-b.x0,sw=Math.max(1,Math.round(w*20/h));if(sw>17)return {d:null,s:0};
+  const g=new Float32Array(320),ox=(16-Math.min(16,sw))>>1;
+  for(let j=0;j<20;j++)for(let i=0;i<Math.min(16,sw);i++){let t=0,n=0;const ya=b.y0+j*h/20,yb=b.y0+(j+1)*h/20,xa=b.x0+i*w/sw,xb=b.x0+(i+1)*w/sw;
+    for(let y=Math.floor(ya);y<Math.max(Math.floor(ya)+1,yb);y++)for(let x=Math.floor(xa);x<Math.max(Math.floor(xa)+1,xb);x++){t+=m.v[Math.min(m.H-1,y)*m.W+Math.min(m.W-1,x)];n++;}g[j*16+i+ox]=t/n;}
+  const cor=(a,b)=>{let sa=0,sb=0;for(let i=0;i<320;i++){sa+=a[i];sb+=b[i];}sa/=320;sb/=320;let p=0,q=0,r=0;for(let i=0;i<320;i++){const u=a[i]-sa,z=b[i]-sb;p+=u*z;q+=u*u;r+=z*z;}return p/Math.sqrt(q*r||1);};
+  const L=DIGITS.map((t,d)=>({d,s:cor(g,t)})).sort((a,b)=>b.s-a.s);return {d:L[0].d,s:L[0].s,gap:L[0].s-L[1].s};
+}
+// 표시 칸 전체(아이콘 포함)를 받아 숫자를 돌려준다. n:null 이면 숫자가 없음(아이콘만)
+function readCount(img,x,y,w,h,T,hs,from){
+  const k=Math.max(1,Math.min(6,30/hs)),m=inkParts(img,x,y,w,h,T,k),H=hs*k;
+  // 둥근 체크 아이콘이 있으면 2개 이상이라는 뜻이고, 숫자는 그 오른쪽부터다
+  // (모루 아이콘과 구별: 둘레를 따라 빙 돌며 글자색이 이어져 있는지 본다)
+  const round=b=>{const cx=(b.x0+b.x1-1)/2,cy=(b.y0+b.y1-1)/2,R=Math.min(b.x1-b.x0,b.y1-b.y0)/2;let hit=0;for(let a=0;a<32;a++){let on=0;for(let q=0.78;q<=1.02;q+=0.06){const X=Math.round(cx+Math.cos(a*Math.PI/16)*R*q),Y=Math.round(cy+Math.sin(a*Math.PI/16)*R*q);if(X>=0&&Y>=0&&X<m.W&&Y<m.H&&m.v[Y*m.W+X]>0.45)on=1;}hit+=on;}return hit>=27;};
+  const ring=m.parts.find(b=>b.x0<H*0.8&&b.y1-b.y0>H*1.05&&b.x1-b.x0>H*1.05&&b.x1-b.x0<H*1.6&&round(b));if(ring)from=ring.x1/k+0.5;
+  const c=m.parts.filter(b=>b.x0>=from*k&&b.y1-b.y0>H*0.78&&b.y1-b.y0<H*1.25&&b.x1-b.x0<H*0.95&&b.x1-b.x0>H*0.12);
+  // 숫자 자리에 뭔가 있는데 숫자 크기가 아니면 '없음'이라고 단정하지 않는다
+  if(!c.length)return {n:null,ok:!ring&&!m.parts.some(b=>b.x0>=from*k&&b.x0<from*k+H&&b.y1-b.y0>H*0.6&&b.y1-b.y0<H*1.25)};
+  // 첫 숫자와 높이가 나란하고 바로 옆에 붙은 것만 이어 붙인다
+  let s='',ok=true,prev=null;for(const b of c){if(prev&&(b.x0-prev.x1>H*0.45||Math.abs(b.y1-prev.y1)>H*0.15||Math.abs(b.y0-prev.y0)>H*0.15))break;const r=digitOf(m,b);if(r.s<0.55){if(!prev)continue;break;}s+=r.d;if(r.s<0.72||r.gap<0.03)ok=false;prev=b;}
+  return s&&+s>0?{n:+s,ok}:{n:null,ok:false};
+}
+// 카드 너비를 화면에서 잰다: 이름 옆 어두운 바탕이 끝나는 곳 (창 크기에 따라 칸 간격과 카드 크기의 비율이 달라짐)
+function cardWidth(img,g,ratio){
+  const {X,Y,P}=g,hw0=P*ratio/2,a=Math.floor(hw0*0.9),b=Math.ceil(Math.min(P*0.485,hw0*1.12)),n=b-a+6,h=Math.max(4,Math.round(P*0.12)),L=[];
+  for(let r=Y.min;r<=Y.max;r++)for(let c=X.min;c<=X.max;c++){const cx=X.at+c*X.p,y=Y.at+r*Y.p-h;if(y<0||y+h>img.height||cx-b-4<0||cx+b+4>img.width)continue;
+    for(const side of [-1,1]){const d=rgb(img,side<0?cx-a-n:cx+a,y,n,h).d,q=d.data,v=[];for(let i=0;i<n;i++){const xx=side<0?n-1-i:i;let t=0;for(let j=0;j<d.height;j++){const o=(j*d.width+Math.min(d.width-1,xx))*4;t+=q[o]+q[o+1]+q[o+2];}v.push(t/d.height/3);}L.push(v);}}
+  if(L.length<4)return hw0*2;
+  let best=0,at=null;for(let i=3;i<n-3;i++){const e=median(L.map(v=>(v[i+1]+v[i+2])/2-(v[i-1]+v[i-2])/2));if(e>best){best=e;at=i;}}
+  return best>3&&at!==null?(a+at)*2:hw0*2;
+}
+// 칸 위치를 카드 테두리에 맞춘다. 줄마다·칸마다 따로 (간격을 조금 틀리게 재도 밀리지 않게)
+function snapGrid(img,g,size,below){
+  const {X,Y}=g,cols=new Map(),rows=new Map(),W=img.width,H=img.height,sum=(x,y,w,h)=>{const d=rgb(img,x,y,w,h).d;return d;};
+  const line=(d,vert)=>{const n=vert?d.height:d.width,m=vert?d.width:d.height,v=new Float32Array(n);for(let a=0;a<n;a++){let t=0;for(let b=0;b<m;b++){const o=(vert?a*d.width+b:b*d.width+a)*4;t+=d.data[o]+d.data[o+1]+d.data[o+2];}v[a]=t/m/3;}return v;};
+  const R=[];for(let r=Math.floor(-Y.at/Y.p);Y.at+r*Y.p<H+Y.p*0.2;r++)R.push(r);const C=[];for(let c=X.min;c<=X.max;c++)C.push(c);
+  const order=(L,mid)=>[...L].sort((a,b)=>Math.abs(a-mid)-Math.abs(b-mid)),guess=(map,k,o)=>{for(let d=1;d<=2;d++)for(const q of [k-d,k+d])if(map.has(q))return map.get(q)+(k-q)*o.p;return o.at+k*o.p;};
+  if(below!==null)for(const r of order(R,Math.round((Y.min+Y.max)/2))){
+    const m=Math.round(size*0.1),y0=Math.round(guess(rows,r,Y)+below)-m;if(y0<2||y0+2*m+3>H)continue;
+    const L=C.map(c=>X.at+c*X.p-size*0.42).filter(x=>x>0&&x+size*0.84<W).map(x=>line(sum(x,y0,size*0.84,2*m+1),true));if(!L.length)continue;
+    let best=0,at=null;for(let i=2;i<2*m-2;i++){const e=median(L.map(v=>(v[i+1]+v[i+2])/2-(v[i-1]+v[i-2])/2))-Math.abs(i-m)*0.02;if(e>best){best=e;at=i;}}
+    if(at!==null&&best>3)rows.set(r,y0+at-below);
+  }
+  for(const c of order(C,Math.round((X.min+X.max)/2))){
+    const m=Math.round(size*0.07),L=[],Rr=[];const cx=guess(cols,c,X);
+    for(const r of R){if(r<Y.min||r>Y.max)continue;const b=guess(rows,r,{at:Y.at,p:Y.p}),y=(rows.get(r)??b)-size*0.14;if(y<0||y+size*0.13>H||cx-size/2-m-3<0||cx+size/2+m+3>W)continue;
+      L.push(line(sum(Math.round(cx-size/2)-m,y,2*m+1,size*0.13),false));Rr.push(line(sum(Math.round(cx+size/2)-m,y,2*m+1,size*0.13),false));}
+    if(!L.length)continue;let best=0,at=null;
+    for(let i=2;i<2*m-2;i++){const e=median(L.map((v,k)=>(v[i-1]+v[i-2])/2-(v[i+1]+v[i+2])/2+(Rr[k][i+1]+Rr[k][i+2])/2-(Rr[k][i-1]+Rr[k][i-2])/2))-Math.abs(i-m)*0.02;if(e>best){best=e;at=i;}}
+    if(at!==null&&best>5)cols.set(c,cx+at-m);
+  }
+  return {cx:c=>cols.get(c)??guess(cols,c,X),by:r=>rows.get(r)??guess(rows,r,Y)};
 }
 // 숫자 표시(체크·x 옆 개수) 읽기: 여러 방식의 결과 중 가장 많이 나온 값
 async function readQty(img,x,y,w,h,s,T,dig,re){
@@ -359,23 +433,26 @@ let lastGrid=null;
 async function gridCells(img,names,geo){
   const {kor,kors}=await getWorkers(),same=lastGrid&&lastGrid.w===img.width&&lastGrid.h===img.height&&lastGrid.kind===geo.kind?lastGrid:null;
   // 같은 스캔에서는 지난번 카드가 있던 가로 범위만 훑어 빠르게
-  let g=same&&await findGrid(img,names,kor,geo.ratios,same.x0,same.x1);
-  if(!g)g=await findGrid(img,names,kor,geo.ratios);
+  let g=same&&await findGrid(img,names,kor,same.x0,same.x1);
+  if(!g)g=await findGrid(img,names,kor);
   if(!g)return null;
   const wide=g.P*0.9,a=Math.max(0,g.X.at+g.X.min*g.X.p-wide),b=Math.min(img.width,g.X.at+g.X.max*g.X.p+wide);
   lastGrid={w:img.width,h:img.height,kind:geo.kind,x0:same?Math.min(same.x0,a):a,x1:same?Math.max(same.x1,b):b};
-  const {P,X,Y,T}=g,s=P/geo.unit,size=geo.size*s,out=[],todo=[];
+  const {P,X,Y,T}=g,size=cardWidth(img,g,geo.size/geo.unit),s=size/geo.size,out=[],todo=[];
   if(geo.align)geo.align(img,g,s);
+  const snap=snapGrid(img,g,size,(geo.size-geo.base)*s);
   const inside=(l,t)=>l>-3*s&&t>-3*s&&l+size<img.width+3*s&&t+geo.need*s<=img.height;
   for(let r=Math.floor(-Y.at/Y.p)-1;Y.at+r*Y.p<img.height+P;r++)for(let c=Math.floor((size/2-X.at)/X.p);c<=(img.width-size/2-X.at)/X.p+0.1;c++){
-    const cx=X.at+c*X.p,bottom=Y.at+r*Y.p,left=cx-size/2,top=bottom-geo.base*s;
+    const cx=snap.cx(c),bottom=snap.by(r),left=cx-size/2,top=bottom-geo.base*s;
     if(!inside(left,top))continue;
     if(countNear(img,left,bottom-20*s,size,23*s,T,70)<20*s*s)continue;   // 글자가 없는 빈 칸
     todo.push({c,r,left,top,bottom,at:todo.length});
   }
-  const rowsAll=[...new Set(todo.map(q=>q.r))].sort((a,b)=>a-b);
-  if(rowsAll.length>1){const q=todo.filter(o=>o.r===rowsAll[0]),edge=(a,b)=>{const L=[[],[]];for(const o of q){const y=o.top+a*s,h=(b-a)*s;for(const [k,xi,xo] of [[0,o.left+1.5*s,o.left-5*s],[1,o.left+size-5*s,o.left+size+2*s]]){const m=x=>{const d=rgb(img,x,y,3*s,h).d.data;let v=0;for(let i=0;i<d.length;i+=4)v+=d[i]+d[i+1]+d[i+2];return v/(d.length/4);};L[k].push(m(xo)-m(xi));}}return Math.max(median(L[0]),median(L[1]));};
-    const up=edge(2,16),low=edge(size/s*0.72,size/s*0.95);if(low>6&&up<Math.max(1.5,low*0.08))for(let k=todo.length-1;k>=0;k--)if(todo[k].r===rowsAll[0])todo.splice(k,1);}
+  for(const rr of [...new Set(todo.map(q=>q.r))].sort((a,b)=>a-b)){const q=todo.filter(o=>o.r===rr),edge=(a,b)=>{const L=[[],[]];for(const o of q){const y=o.top+a*s,h=(b-a)*s;for(const [k,xi,xo] of [[0,o.left+1.5*s,o.left-5*s],[1,o.left+size-5*s,o.left+size+2*s]]){const m=x=>{const d=rgb(img,x,y,3*s,h).d.data;let v=0;for(let i=0;i<d.length;i+=4)v+=d[i]+d[i+1]+d[i+2];return v/(d.length/4);};L[k].push(m(xo)-m(xi));}}return L.map(median);};
+    // 아래쪽은 카드 옆선이 보이는데 위쪽은 안 보이면 위가 잘린 줄
+    const up=edge(2,14),low=edge(size/s*0.72,size/s*0.95),k=low[0]>low[1]?0:1;
+    if(low[k]<=8)continue;if(Math.max(...up)>=Math.max(2,low[k]*0.16))break;
+    for(let n=todo.length-1;n>=0;n--)if(todo[n].r===rr)todo.splice(n,1);}
   await Promise.all(kors.map(async w=>{await w.setParameters({tessedit_pageseg_mode:'6'});
     for(let q;q=todo.shift();){const {c,r,left,top,bottom,at}=q;
       const n=await readName(img,left-4*s,bottom-geo.nameH*s,size+8*s,(geo.nameH+5)*s,s,T,names,w,geo.small&&(geo.small+5)*s);
@@ -394,13 +471,13 @@ function dropCut(out){
 const thumbOf=(img,l,t,z)=>{const th=document.createElement('canvas');th.width=th.height=180;th.getContext('2d').drawImage(img,l,t,z,z,0,0,180,180);return th.toDataURL('image/jpeg',0.8);};
 async function scanImage(img){
   const {dig}=await getWorkers(),names=DATA.items.map(i=>({x:i,j:jamo(i.name)}));
-  const cells=await gridCells(img,names,{kind:'p',ratios:[1.0605,1],unit:138,size:123,base:119,need:123,nameH:53,small:37});if(!cells)return [];
+  const cells=await gridCells(img,names,{kind:'p',unit:138,size:123,base:119,need:123,nameH:53,small:37});if(!cells)return [];
   await dig.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'x0123456789'});
   const out=[];
   for(const c of cells){const {left,top,s,T}=c;
     // 왼쪽 위 표시(체크·x)가 있으면 그 옆 숫자가 보유 수량
     const tag=countNear(img,left+2*s,top+2*s,21*s,21*s,T,80)>18*s*s;let q={n:1,ok:true};
-    if(tag&&countNear(img,left+23*s,top+3*s,14*s,17*s,T,80)>8*s*s)q=await readQty(img,left+22*s,top+1.5*s,Math.max(12*s,tagWidth(img,left+21*s,top+3*s,30*s,15*s,T)-2*s),20*s,s,T,dig,/^\D*(\d{1,2})(?!\d)/);
+    if(tag){q=readCount(img,left+3*s,top+1*s,50*s,20*s,T,11.5*s,17*s);if(q.n===null&&q.ok)q={n:1,ok:true};else if(q.n===null)q={n:1,ok:false};}
     out.push({name:c.x.name,qty:q.n,tag,score:c.score,nok:c.ok,qok:q.ok,sure:c.ok&&q.ok,thumb:thumbOf(img,left,top,c.size),x:left,y:top});}
   return dropCut(out);
 }
@@ -414,13 +491,14 @@ function alignDia(img,g,s){
   if(!n)return;
   // 위에서부터: 이름 글자 → 2칸 빈 줄 → 다이아(높이 18) → 빈 줄. 이 모양이 모든 줄에서 되풀이되는 높이를 찾는다
   const S=[0];for(const v of prof)S.push(S[S.length-1]+v/n);const avg=(a,b)=>{a=Math.max(0,Math.round(a));b=Math.min(H,Math.round(b));return b>a?(S[b]-S[a])/(b-a):0;};
-  let best=0,at=null;for(let f=0;f<Y.p;f+=0.5){let t=0;for(let y=f;y<H;y+=Y.p){if(y<36*s||avg(y-34*s,y-14*s)<0.08)continue;t+=Math.min(0.2,avg(y-7*s,y+7*s))-3*avg(y+11*s,y+22*s)-avg(y-11.5*s,y-9.5*s);}if(t>best){best=t;at=f;}}
-  if(at!==null){const b=at-12.5*s;Y.at=b+Math.round((Y.at-b)/Y.p)*Y.p;}
+  const dia=new Float32Array(H);for(let y=Math.ceil(36*s);y<H-4*s;y++){if(avg(y-34*s,y-14*s)<0.08)continue;dia[y]=Math.min(0.2,avg(y-7*s,y+7*s))-3*avg(y+11*s,y+22*s)-avg(y-11.5*s,y-9.5*s);}
+  const Y0=Y.p;let best=0,at=null,per=0;for(let p=X.p*0.97;p<X.p*1.1;p+=0.25)for(let f=0;f<p;f++){let t=0;for(let y=f;y<H;y+=p)t+=dia[Math.round(y)]||0;t*=1-Math.min(0.9,Math.abs(p/Y0-1)*4);if(t>best){best=t;at=f;per=p;}}
+  if(at!==null){const b=at-12.5*s;Y.p=per;Y.at=b;Y.min=0;Y.max=Math.floor((H-b)/per);}
 }
 async function scanArcanes(img){
   const {dig}=await getWorkers(),names=(DATA.arcanes||[]).map(x=>({x,j:jamo(x.n)}));
   if(!names.length)throw new Error('아케인 시세를 아직 못 받았습니다.');
-  const cells=await gridCells(img,names,{kind:'a',ratios:[0.9955],unit:225,size:183,base:154,need:178,nameH:50,align:alignDia});if(!cells)return [];
+  const cells=await gridCells(img,names,{kind:'a',unit:225,size:183,base:154,need:178,nameH:50,align:alignDia});if(!cells)return [];
   await dig.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'x0123456789'});
   const out=[];
   for(const c of cells){const {left,top,s,T}=c;
