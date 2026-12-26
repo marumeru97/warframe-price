@@ -487,16 +487,21 @@ async function scanImage(img){
 }
 // 아케인은 이름 바로 밑에 다이아 줄이 있어 이름 상자에 같이 묶이기 쉽다 → 다이아 줄의 높이로 세로 위치를 다시 맞춘다
 function alignDia(img,g,s){
-  const {X,Y,T}=g,H=img.height,w=Math.round(110*s),prof=new Float32Array(H);let n=0;
+  const {X,Y,T}=g,H=img.height,w=Math.round(134*s),dia=new Float32Array(H),half=Math.round(8*s);let n=0;
+  // 칸마다 '다이아 5개(또는 3개)와 그 사이 빈틈'이 되풀이되는 높이를 찾는다. 글자 줄은 빈틈이 메워져 있어 걸러진다
   for(let c=X.min;c<=X.max;c++){
-    const l=X.at+c*X.p-55*s;if(l<0||l+w>img.width)continue;const d=rgb(img,l,0,w,H).d.data;n++;
-    for(let y=0;y<H;y++){const row=[];for(let x=0;x<w;x++)row.push(d[(y*w+x)*4]*T[0]+d[(y*w+x)*4+1]*T[1]+d[(y*w+x)*4+2]*T[2]);const m=median(row),lim=(T[0]*T[0]+T[1]*T[1]+T[2]*T[2]-m)*0.17;let q=0;for(const v of row)if(v-m>lim)q++;prof[y]+=q/w;}
+    const l=Math.round(X.at+c*X.p-67*s);if(l<0||l+w>img.width)continue;const d=rgb(img,l,0,w,H).d.data;n++;
+    const S=new Float32Array((H+1)*w);
+    for(let y=0;y<H;y++){const row=[];for(let x=0;x<w;x++)row.push(d[(y*w+x)*4]*T[0]+d[(y*w+x)*4+1]*T[1]+d[(y*w+x)*4+2]*T[2]);const b=median(row),lim=(T[0]*T[0]+T[1]*T[1]+T[2]*T[2]-b)*0.13;for(let x=0;x<w;x++)S[(y+1)*w+x]=S[y*w+x]+(row[x]-b>lim?1:0);}
+    for(let y=half;y<H-half;y++){
+      const col=new Float32Array(w+1);for(let x=0;x<w;x++)col[x+1]=col[x]+(S[(y+half)*w+x]-S[(y-half)*w+x])/(2*half);
+      const f=(cx,hw)=>{const a=Math.max(0,Math.round(cx-hw)),b=Math.min(w,Math.round(cx+hw));return b>a?(col[b]-col[a])/(b-a):0;};let top=0;
+      for(const m of [5,3])for(let o=-3;o<=3;o+=1.5){let on=1,mid=0;for(let i=0;i<m&&on>0.08;i++)on=Math.min(on,f(67*s+(i-(m-1)/2)*22.6*s+o*s,8*s));if(on<=0.08)continue;for(let i=0;i<=m;i++)mid+=f(67*s+(i-m/2)*22.6*s+o*s,2*s);const v=Math.min(0.25,on)-1.5*mid/(m+1);if(v>top)top=v;}
+      if(top>0.08)dia[y]+=top;
+    }
   }
   if(!n)return;
-  // 위에서부터: 이름 글자 → 2칸 빈 줄 → 다이아(높이 18) → 빈 줄. 이 모양이 모든 줄에서 되풀이되는 높이를 찾는다
-  const S=[0];for(const v of prof)S.push(S[S.length-1]+v/n);const avg=(a,b)=>{a=Math.max(0,Math.round(a));b=Math.min(H,Math.round(b));return b>a?(S[b]-S[a])/(b-a):0;};
-  const dia=new Float32Array(H);for(let y=Math.ceil(36*s);y<H-4*s;y++){if(avg(y-34*s,y-14*s)<0.08)continue;dia[y]=Math.min(0.2,avg(y-7*s,y+7*s))-3*avg(y+11*s,y+22*s)-avg(y-11.5*s,y-9.5*s);}
-  const Y0=Y.p;let best=0,at=null,per=0;for(let p=X.p*0.85;p<X.p*1.15;p+=0.25)for(let f=0;f<p;f++){let t=0;for(let y=f;y<H;y+=p)t+=dia[Math.round(y)]||0;t*=1-Math.min(0.9,Math.abs(p/Y0-1)*4);if(t>best){best=t;at=f;per=p;}}
+  const Y0=Y.p;let best=0,at=null,per=0;for(let p=X.p*0.85;p<X.p*1.15;p+=0.25)for(let f=0;f<p;f++){let t=0;for(let y=f;y<H;y+=p)t+=dia[Math.round(y)]||0;t*=1-Math.min(0.9,Math.min(Math.abs(p/Y0-1)+0.02,Math.abs(p/X.p-1))*4);if(t>best){best=t;at=f;per=p;}}
   if(at!==null){const b=at-12.5*s;Y.p=per;Y.at=b;Y.min=0;Y.max=Math.floor((H-b)/per);}
 }
 async function scanArcanes(img){
@@ -506,14 +511,17 @@ async function scanArcanes(img){
   await dig.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'x0123456789'});
   const out=[];
   for(const c of cells){const {left,top,s,T}=c;
-    // 다이아 5칸: 빈 것은 테두리만, 랭크가 오르면 가운데가 밝다
-    const d=rgb(img,left+36*s,top+158*s,110*s,19*s),dp=d.d.data;let dots=0;
+    // 랭크 다이아: 최대 랭크만큼 가운데를 기준으로 22.6 간격. 켜진 칸은 테두리까지 밝고, 빈 칸은 테두리만 흐리다
+    const w0=130*s,X0=left+91.5*s-w0/2,d=rgb(img,X0,top+158*s,w0,17*s).d,dp=d.data,W1=d.width,H1=d.height;
     const bgc=[0,1,2].map(ch=>{const v=[];for(let i=ch;i<dp.length;i+=4)v.push(dp[i]);return median(v);}),dir=T.map((v,i)=>v-bgc[i]),len=Math.hypot(...dir)||1;
-    for(let i=0;i<dp.length;i+=4){const pr=((dp[i]-bgc[0])*dir[0]+(dp[i+1]-bgc[1])*dir[1]+(dp[i+2]-bgc[2])*dir[2])/len;if(pr>len*0.17)dots++;}
-    if(dots<60*s*s)continue;                          // 랭크 다이아가 잘린 카드
-    let rank=0,last=0;for(let i=0;i<5;i++){const p=rgb(img,left+(45+22*i)*s,top+166*s,2*s,2*s).d.data;let m=0;for(let q=0;q<p.length;q+=4)m=Math.max(m,((p[q]-bgc[0])*dir[0]+(p[q+1]-bgc[1])*dir[1]+(p[q+2]-bgc[2])*dir[2])/len);if(m>len*0.6){rank++;last=i+1;}}
-    const rok=last===rank,tag=countNear(img,left+6*s,top+5*s,66*s,26*s,T,80)>20*s*s;let q={n:1,ok:true};
-    if(tag)q=await readQty(img,left+4*s,top+4*s,70*s,28*s,s,T,dig,/x\s*(\d{1,4})/);
+    const frac=(cx,hw,lim)=>{let n=0,t=0;for(let y=0;y<H1;y++)for(let x=Math.max(0,Math.round(cx-hw));x<Math.min(W1,Math.round(cx+hw));x++){const o=(y*W1+x)*4;t++;if((dp[o]-bgc[0])*dir[0]+(dp[o+1]-bgc[1])*dir[1]+(dp[o+2]-bgc[2])*dir[2]>lim*len*len)n++;}return t?n/t:0;};
+    let best=null;for(const m of [5,3])if(!best||Math.min(...best.on)<0.1||best.gap>0.25){best=null;for(let o=-4;o<=4;o++){const at=i=>w0/2+(i-(m-1)/2)*22.6*s+o*s,on=[],lit=[],mid=[];for(let i=0;i<m;i++){on.push(frac(at(i),8*s,0.1));lit.push(frac(at(i),8*s,0.45));}for(let i=0;i<=m;i++)mid.push(frac(at(i)-11.3*s,2*s,0.17));
+      const v=Math.min(...on)-1.5*mid.reduce((a,b)=>a+b,0)/mid.length;const gap=mid.slice(1,-1).reduce((a,b)=>a+b,0);if(!best||v>best.v)best={v,on,lit,mid,gap};}}
+    if(Math.min(...best.on)<0.1||best.gap>0.25)continue;   // 다이아가 없는 카드: 잘렸거나 아직 없는(눈 모양) 아케인
+    const rank=best.lit.filter(v=>v>0.16).length,last=best.lit.map(v=>v>0.16).lastIndexOf(true)+1;if(window.DBG)console.log(c.x.n,best.v.toFixed(2),best.lit.map(v=>v.toFixed(2)).join(),best.on.map(v=>v.toFixed(2)).join(),best.mid.map(v=>v.toFixed(2)).join());
+    const rok=last===rank&&!best.lit.some(v=>v>0.1&&v<0.2),tag=countNear(img,left+6*s,top+5*s,66*s,26*s,T,80)>20*s*s;let q={n:1,ok:true};
+    if(tag&&inkParts(img,left+4*s,top+4*s,32*s,28*s,T,Math.min(4,2/s)).parts.some(b=>{const k=Math.min(4,2/s),w=b.x1-b.x0;return w>19*s*k&&w>1.25*(b.y1-b.y0);}))continue;   // 눈 모양 = 아직 없는 아케인
+    if(tag){const a=readCount(img,left+4*s,top+4*s,70*s,28*s,T,17*s,13*s);if(window.DBG)console.log('개수',JSON.stringify(a));if(a.n&&a.ok)q=a;else{q=await readQty(img,left+4*s,top+4*s,70*s,28*s,s,T,dig,/x\s*(\d{1,4})/);if(a.n&&a.n!==q.n)q.ok=false;}}
     out.push({name:c.x.n,qty:q.n,tag,rank,score:c.score,nok:c.ok,qok:q.ok,rok,sure:c.ok&&q.ok&&rok,thumb:thumbOf(img,left,top,183*s),x:left,y:top});}
   return dropCut(out);
 }
@@ -834,8 +842,9 @@ function drawVos(){
 async function scanMods(img){
   const {kor}=await getWorkers(), jm=s=>jamo(s.replace(/프라임/g,'PR')), names=(DATA.mods||[]).map(x=>({x,j:jm(x.n)}));
   if(!names.length)throw new Error('모드 시세를 아직 못 받았습니다.');
-  const W=img.width,H=img.height,src=document.createElement('canvas');src.width=W;src.height=H;
-  const sg=src.getContext('2d',{willReadFrequently:true});sg.drawImage(img,0,0);
+  // 창이 작으면 숫자가 뭉개져 읽히므로 먼저 키운다
+  const up=Math.max(1,Math.min(2,2500/img.width)),W=Math.round(img.width*up),H=Math.round(img.height*up),src=document.createElement('canvas');src.width=W;src.height=H;
+  const sg=src.getContext('2d',{willReadFrequently:true});sg.imageSmoothingQuality='high';sg.drawImage(img,0,0,W,H);img=src;
   const px=sg.getImageData(0,0,W,H).data;
   const lines=[],{kors}=await getWorkers();
   await kor.setParameters({tessedit_pageseg_mode:'11'});
@@ -897,7 +906,7 @@ async function scanMods(img){
   if(keep.length>2)for(const [k,near] of [['cx',60*s],['cy',30*s]]){const at=keep.map(c=>median(keep.filter(q=>Math.abs(q[k]-c[k])<near).map(q=>q[k])));keep.forEach((c,n)=>{c[k]=at[n];});}
   // 이름 확인: 한 번만 읽혔거나, 앞말이 붙은 더 긴 이름이 있는 카드는 이름 자리를 확대해 다시 읽는다
   {
-    const todo=keep.filter(c=>c.cx+130*s<=W&&c.cx-130*s>=0&&c.cy-60*s>=0&&c.cy+66*s<=H).map(c=>({c,longer:names.filter(n=>n.x.n!==c.name&&n.x.n.endsWith(' '+c.name))})).filter(q=>q.longer.length||q.c.agree<2);
+    const todo=keep.filter(c=>c.cx+130*s<=W&&c.cx-130*s>=0&&c.cy-60*s>=0&&c.cy+66*s<=H).map(c=>({c,longer:names.filter(n=>n.x.n!==c.name&&n.x.n.endsWith(' '+c.name))})).filter(q=>q.longer.length||q.c.agree<2||q.c.score<0.93);
     await Promise.all(kors.map(async w=>{await w.setParameters({tessedit_pageseg_mode:'6'});for(let q;q=todo.shift();){const {c,longer}=q,cnt=new Map();
       for(const th of [90,120,150,105]){
         const cv=document.createElement('canvas');cv.width=Math.round(250*s*(3/s));cv.height=Math.round(64*s*(3/s));const g=cv.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(img,c.cx-125*s,c.cy-32*s,250*s,64*s,0,0,cv.width,cv.height);
@@ -906,7 +915,7 @@ async function scanMods(img){
       }
       const long=longer.map(n=>[n.x.n,cnt.get(n.x.n)]).filter(e=>e[1]).sort((a,b)=>b[1].n*b[1].a-a[1].n*a[1].a)[0],own=cnt.get(c.name);
       if(long&&(long[1].a>=0.88||long[1].n>=2)){c.name=long[0];c.score=long[1].n>=2||long[1].a>=0.95?Math.max(0.95,long[1].a):0.9;}
-      else if(own&&own.n>=2&&own.a>=0.88)c.score=Math.max(c.score,0.93);
+      else if(own&&(own.n>=3||own.n>=2&&own.a>=0.88))c.score=Math.max(c.score,0.93);
       else if(c.agree<2&&!own){const top=[...cnt].sort((a,b)=>b[1].n-a[1].n)[0];if(top&&top[1].n>=2){c.name=top[0];c.score=top[1].a;}else c.score=Math.min(c.score,0.9);}
     }}));
   }
@@ -946,7 +955,13 @@ async function scanMods(img){
         comps.push({all,x0,x1,y0,y1,h:y1-y0+1});}
       for(const o of comps)if(o.h<10*k*s||o.h>18*k*s||o.x1-o.x0>13*k*s)for(const n of o.all)q[n*4]=q[n*4+1]=q[n*4+2]=255;
       g.putImageData(im,0,0);
-      const m=(await dig.recognize(cv)).data.text.match(/\d+/);
+      const kept=comps.filter(o=>!(o.h<10*k*s||o.h>18*k*s||o.x1-o.x0>13*k*s));
+      let m=(await dig.recognize(cv)).data.text.match(/\d+/);
+      // 숫자 조각마다 0~9 모양과 직접 비교한 값을 우선한다 (글자 읽기는 111을 11로, 8을 3으로 읽기도 함)
+      kept.sort((a,b)=>a.x0-b.x0);const ink={v:new Float32Array(W2*H2),W:W2,H:H2};for(const o of kept)for(const n of o.all)ink.v[n]=1;
+      const D=kept.map(o=>digitOf(ink,{x0:o.x0,x1:o.x1+1,y0:o.y0,y1:o.y1+1})),t=D.map(o=>o.d).join(''),low=Math.min(...D.map(o=>o.s)),gap=Math.min(...D.map(o=>o.gap)),same=m&&m[0]===t;
+      if(window.DBG)console.log('모드개수',c.name,m&&m[0],t,low.toFixed(2),gap.toFixed(2));
+      if(kept.length&&+t>0&&(same||(low>0.75&&gap>0.04)))m=[t];else qsure=false;
       if(m&&+m[0]>0)qty=+m[0];else qsure=false;
     }
     // 개수가 적힌 카드는 겹쳐 놓인 것이라 랭크가 없다
