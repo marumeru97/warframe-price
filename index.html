@@ -114,6 +114,7 @@ caption{caption-side:top;text-align:left;font-weight:700;font-size:14px;padding:
 caption.wait{background:#4a2f0c;color:#ffc063;border-left:4px solid #ffa726}
 caption.ok{background:#103322;color:#6fe0a4;border-left:4px solid #3ecf8e}
 #found,#afound,#mfound{outline:2px solid #ffa72688;border-radius:8px}
+.grp td{cursor:pointer;text-align:left!important;background:#ffffff0d;font-size:15px;padding:10px 12px}.grp:hover td{background:#ffffff1c}.hd td{color:var(--sub);font-size:12px}button.yes{background:#1f7a3a;color:#fff}caption.wait b{color:#fff}
 #pdone,#aread,#mread{outline:1px solid #3ecf8e66;border-radius:8px;margin-top:10px}
 </style></head><body><main>
 <h1>워프레임 거래 도우미</h1><div class="sub" id="stamp"></div>
@@ -140,7 +141,7 @@ caption.ok{background:#103322;color:#6fe0a4;border-left:4px solid #3ecf8e}
 <div id="sig" hidden></div>
 <div id="tools" hidden><button id="shot">📸 지금 찍기 (스페이스바)</button> <button id="pipbtn">항상 위 알림창 띄우기</button></div>
 <div id="status"></div><table id="found"></table><table id="pdone"></table>
-<button id="apply" class="main" hidden>내 목록에 반영</button></section>
+</section>
 <div class="empty" id="guide">부품을 읽거나 아래 <b>내 부품</b>에서 추가하면 추천이 나옵니다.</div>
 <section class="res"><h2>두캇으로 바꿀 것</h2><div class="sub">게임의 두캇 키오스크에 넣을 부품입니다.</div><div class="big" id="sum"></div><table id="pick"></table></section>
 <section class="res"><h2>유저에게 팔 것</h2><div class="sub">마켓에 올려 플래티넘을 받을 여분입니다. 판매량은 최근 7일 기준으로 아주 많음(140개 이상) · 많음(70 이상) · 보통(14 이상) · 적음(1 이상)입니다. 종합점수 높은 순입니다(가격 40% · 판매량 35% · 시기 25%). '지금 팔까'는 최근 7일 거래가가 90일 거래가보다 10% 이상 높으면 지금 팔기, 10% 이상 낮으면 기다리기입니다(차이가 3플 미만이면 평소 가격). 앞으로 오를지를 맞히는 것은 아니니 참고만 하세요.</div><div class="bars" id="platbars"></div><table id="plat"></table></section>
@@ -165,10 +166,10 @@ caption.ok{background:#103322;color:#6fe0a4;border-left:4px solid #3ecf8e}
 </div>
 <div id="t-arc" hidden>
 <div class="tiles" id="arctiles"></div>
-<section id="adrop"><h2>아케인 읽기</h2><div class="sub">누르고 <b>워프레임 창</b>을 고른 뒤, 게임의 아케인 목록을 조금씩 내리다가 잠깐 멈추면 찍힙니다. <b>"띠링"</b> 소리가 나면 다음으로 내리세요. 읽은 개수는 아래 목록의 <b>보유</b> 칸에 들어갑니다.</div>
+<section id="adrop"><h2>아케인 읽기</h2><div class="sub">누르고 <b>워프레임 창</b>을 고른 뒤, 게임의 아케인 목록을 조금씩 내리다가 잠깐 멈추면 찍힙니다. <b>"띠링"</b> 소리가 나면 다음으로 내리세요. 랭크 올린 카드는 한 화면에 보이는 장수를 세니 <b>한 줄쯤 겹치게</b> 넘기세요(겹쳐도 두 번 더해지지 않음). 읽은 개수는 아래 목록의 <b>보유</b> 칸에 들어갑니다.</div>
 <button id="ascan" class="main">▶ 아케인 화면 스캔 시작</button>
 <details><summary>스캔이 안 되면: 캡처 붙여넣기</summary><div class="sub">Win+Shift+S로 캡처한 뒤 Ctrl+V, 또는 그림 파일 고르기</div><input type="file" id="afile" accept="image/*" multiple></details>
-<div id="astatus"></div><table id="afound"></table><button id="aapply" class="main" hidden>전부 맞음 — 한꺼번에 넣기</button><datalist id="anames"></datalist><table id="aread"></table><button type="button" id="aclear" hidden>읽은 기록 지우기</button></section>
+<div id="astatus"></div><table id="afound"></table><datalist id="anames"></datalist><table id="aread"></table><button type="button" id="aclear" hidden>읽은 기록 지우기</button></section>
 <section><h2>아케인 목록</h2><div class="sub">종합 추천 = 0랭 가격 40% · 판매량 35% · 시기 25%. '지금 팔까'는 최근 7일과 90일 거래가 비교이며 참고용입니다. 판매량은 최근 7일 기준으로 아주 많음(140개 이상) · 많음(70 이상) · 보통(14 이상) · 적음(1 이상)입니다.</div><div class="tool"><input id="arcq" placeholder="이름 검색" size="20"> <select id="arcf"><option value="">전체</option><option value="dup">중복만 (2개 이상)</option><option value="none">없는 것만</option></select> <select id="arcsort"><option value="best">종합 추천</option><option value="money">돈 되는 순 (가격×판매량)</option><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select></div><div class="bars" id="arcbars"></div><table id="arclist"></table><div class="sub" id="arcmore"></div><button id="arcbtn">더 보기</button></section>
 <section><h2>팔 아케인 추천</h2><div class="sub">보유 칸에 <b>0랭 낱장 개수</b>를 넣으세요(풀랭 1개 = 5랭 기준 21개). 2세트 이상 가진 것만 추천하고 1세트는 남깁니다.</div><table id="arcrec"></table></section>
 <section><h2>보스퍼 뽑기 순위</h2><div class="sub">지금 시세로 계산한 <b>평균값</b>입니다. 한두 번 뽑으면 크게 다를 수 있고, 묶음마다 크레딧 5만이 듭니다.</div><div class="bars" id="packbars"></div><table id="packs"></table></section>
@@ -178,7 +179,7 @@ caption.ok{background:#103322;color:#6fe0a4;border-left:4px solid #3ecf8e}
 <section id="mdrop"><h2>모드 읽기</h2><div class="sub">게임 모드 화면의 정렬을 <b>수량</b>으로 바꾸면 카드 왼쪽 위에 개수가 보입니다. 누르고 <b>워프레임 창</b>을 고른 뒤, 목록을 넘기다가 잠깐 멈추면 찍힙니다. <b>잘린 카드는 건너뛰니</b>, 온전히 보이게 겹쳐서 넘기세요(겹쳐도 두 번 더해지지 않음). 0랭은 <b>여분</b> 칸에 들어갑니다.</div>
 <button id="mscan" class="main">▶ 모드 화면 스캔 시작</button>
 <details><summary>스캔이 안 되면: 캡처 붙여넣기</summary><div class="sub">Win+Shift+S로 캡처한 뒤 Ctrl+V, 또는 그림 파일 고르기</div><input type="file" id="mfile" accept="image/*" multiple></details>
-<div id="mstatus"></div><table id="mfound"></table><button id="mapply" class="main" hidden>전부 맞음 — 한꺼번에 넣기</button><datalist id="mnames"></datalist><table id="mread"></table><button type="button" id="mclear" hidden>읽은 기록 지우기</button></section>
+<div id="mstatus"></div><table id="mfound"></table><datalist id="mnames"></datalist><table id="mread"></table><button type="button" id="mclear" hidden>읽은 기록 지우기</button></section>
 <section><h2>모드 목록</h2><div class="sub">종합 추천 = 0랭 가격 40% · 판매량 35% · 시기 25%. '지금 팔까'는 최근 7일과 90일 거래가 비교이며 참고용입니다. 판매량은 최근 7일 기준으로 아주 많음(140개 이상) · 많음(70 이상) · 보통(14 이상) · 적음(1 이상)입니다.</div><div class="tool"><input id="modq" placeholder="이름 검색" size="20"> <select id="modf"><option value="">전체</option><option value="dup">중복만 (2개 이상)</option><option value="none">없는 것만</option></select> <select id="modsort"><option value="best">종합 추천</option><option value="money">돈 되는 순 (가격×판매량)</option><option value="vol">많이 팔리는 순</option><option value="pm">풀랭 비싼 순</option><option value="p0">0랭 비싼 순</option><option value="own">내 보유 먼저</option></select></div><div class="bars" id="modbars"></div><table id="modlist"></table><div class="sub" id="modmore"></div><button id="modbtn">더 보기</button></section>
 <section><h2>중복 모드</h2><div class="sub">여분 칸에 팔 수 있는 <b>0랭 개수</b>를 넣으세요. 풀랭 가격은 강화 비용(엔도·크레딧)을 빼지 않은 값입니다.</div><table id="modrec"></table></section>
 </div>
@@ -270,9 +271,10 @@ async function scanImage(img){
   }
   return out.sort((a,b)=>Math.abs(a.y-b.y)<40*s?a.x-b.x:a.y-b.y);
 }
+const lined=(el,n)=>{if(n)$(el).insertAdjacentHTML('beforeend','<tfoot><tr><td colspan="9"><button data-allout="1">남은 '+n+'개 모두 버리기</button></td></tr></tfoot>');};
 function showFound(){
-  $('found').innerHTML=found.length?'<caption class="wait">⚠ 확인 필요 '+found.length+'개 — 잘 안 읽혀서 아직 내 목록에 안 넣었습니다. 그림과 비교해 고친 뒤 아래 버튼을 누르세요</caption><tr><th>화면</th><th>부품 이름 (틀리면 고치기)</th><th>수량</th><th>빼기</th></tr>'+found.map((f,n)=>'<tr class="'+(f.score<0.8||!f.sure?'no':'')+'"><td><img src="'+f.thumb+'" width="70" alt=""></td><td><input list="names" size="30" data-f="'+n+'" data-k="name" value="'+esc(f.name)+'"></td><td><input type="number" min="0" data-f="'+n+'" data-k="qty" value="'+f.qty+'"></td><td><button data-del="'+n+'">×</button></td></tr>').join(''):'';
-  $('apply').hidden=!found.length;
+  $('found').innerHTML=found.length?'<caption class="wait">⚠ 직접 확인할 것 '+found.length+'개 — 이것만 <b>아직 안 들어갔습니다</b>. 그림과 비교해서 맞으면 <b>넣기</b>, 엉뚱한 카드면 <b>버리기</b></caption><thead><tr><th>찍힌 화면</th><th>읽은 부품 이름</th><th>개수</th><th></th></tr></thead><tbody>'+found.map((f,n)=>'<tr><td><img src="'+f.thumb+'" width="80" alt=""></td><td><input list="names" size="30" data-f="'+n+'" data-k="name" value="'+esc(f.name)+'"></td><td><input type="number" min="0" data-f="'+n+'" data-k="qty" value="'+f.qty+'"></td><td><button class="yes" data-ok="'+n+'">넣기</button> <button data-del="'+n+'">버리기</button></td></tr>').join('')+'</tbody>':'';
+  lined('found',found.length);
 }
 let queue=Promise.resolve();
 const tagged=new Set();
@@ -289,7 +291,7 @@ function beep(){
   if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1200;g.gain.value=0.15;
   o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+0.15);
 }
-const progress=()=>`자동 반영 ${added.size}개 · 확인할 것 ${found.length}개`+(pending?` · 읽는 중 ${pending}장`:'');
+const progress=()=>`자동으로 넣음 ${added.size}개 · 직접 확인할 것 ${found.length}개`+(pending?` · 읽는 중 ${pending}장`:'');
 // 확실한 것은 바로 내 목록에, 애매한 것만 확인 표에 남긴다
 function take(r){
   for(const f of r){
@@ -310,7 +312,7 @@ async function startScan(mode){
   if(stream)return stopScan();
   scanMode=PRE[mode]?mode:'part';
   const pre=PRE[scanMode]||'', btn=$(pre+'scan'), anchor=$(pre+'status');
-  anchor.before($('sig'),$('tools'));if(scanMode==='arc')arcSeen=new Set();if(scanMode==='mod')modSeen=new Set();
+  anchor.before($('sig'),$('tools'));peak.clear();tagged.clear();if(scanMode==='arc')arcSeen=new Set();if(scanMode==='mod')modSeen=new Set();
   ac=ac||new AudioContext();btn.blur();
   try{stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});}
   catch(e){note('화면 공유를 시작하지 못했습니다. 다시 눌러 워프레임 창을 고르세요.');return;}
@@ -381,7 +383,7 @@ function scanFiles(files){
     try{
       const img=new Image();img.src=url;await img.decode();
       const r=await scanImage(img);
-      merge(r);showFound();$('status').textContent=r.length?`${found.length}개 읽었습니다. 붉게 표시된 줄은 꼭 확인하세요. 다른 줄도 한 번 훑어보고 '내 목록에 반영'을 누르세요.`:'부품 이름을 찾지 못했습니다. 두캇 거래소 화면 전체를 캡처해 주세요.';
+      take(r);$('status').textContent=r.length?progress():'부품 이름을 찾지 못했습니다. 두캇 거래소 화면 전체를 캡처해 주세요.';
     }catch(e){$('status').textContent='읽기 실패: '+e.message;}
     finally{URL.revokeObjectURL(url);}
   });
@@ -507,10 +509,14 @@ $('file').onchange=e=>{scanFiles(e.target.files);e.target.value='';};
 document.addEventListener('paste',e=>scanFiles(e.clipboardData.files));
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',e=>{e.preventDefault();scanFiles(e.dataTransfer.files);});
-$('found').onchange=e=>{const d=e.target.dataset;if(d.f===undefined)return;found[d.f][d.k]=d.k==='qty'?Math.max(0,+e.target.value||0):e.target.value.trim();found[d.f].score=1;found[d.f].sure=true;showFound();};
-$('found').onclick=e=>{if(e.target.dataset.del!==undefined){found.splice(+e.target.dataset.del,1);showFound();}};
-$('apply').onclick=()=>{let n=0;for(const f of found)if(DATA.items.some(i=>i.name===f.name)){own[f.name]=f.qty;added.add(f.name);n++;}save('wf_own2',own);found=[];showFound();drawDone();render();$('status').textContent=n+'개를 내 목록에 반영했습니다. 가격이 빈 부품은 아래 표에 직접 입력해야 추천에 들어갑니다.';};
-$('clear').onclick=()=>{if(!confirm('내 부품 목록을 모두 지울까요?'))return;own={};added=new Set();tagged.clear();drawDone();save('wf_own2',own);render();};
+$('found').onchange=e=>{const d=e.target.dataset;if(d.f===undefined)return;found[d.f][d.k]=d.k==='qty'?Math.max(0,+e.target.value||0):e.target.value.trim();};
+$('found').onclick=e=>{const d=e.target.dataset;
+  if(d.allout){found=[];showFound();return;}
+  if(d.del!==undefined){found.splice(+d.del,1);showFound();return;}
+  if(d.ok===undefined)return;const f=found[d.ok];
+  if(!DATA.items.some(i=>i.name===f.name)){alert('목록에 없는 이름입니다. 이름 칸을 눌러 목록에서 고르세요.');return;}
+  found.splice(+d.ok,1);own[f.name]=f.qty;tagged.add('p|'+f.name);added.add(f.name);save('wf_own2',own);showFound();drawDone();render();};
+$('clear').onclick=()=>{if(!confirm('내 부품 목록을 모두 지울까요?'))return;own={};added=new Set();tagged.clear();peak.clear();drawDone();save('wf_own2',own);render();};
 $('copy').onclick=async()=>{
   const t=[['부품','보유','여분','두캇','플','1플당두캇','할 일'],...rows().map(p=>[p.name,p.qty,p.spare,p.ducats,p.price??'',p.ratio?p.ratio.toFixed(1):'',VL[p.verdict]])].map(l=>l.join('\t')).join('\n');
   try{await navigator.clipboard.writeText(t);$('copy').textContent='복사됨';}catch(e){$('copy').textContent='복사 실패';}
@@ -551,11 +557,12 @@ async function scanArcanes(img){
   await dig.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'x0123456789'});
   const readCard=async(left,top)=>{
     if(left<-6*s||top<-6*s||left+183*s>img.width+6*s||top+178*s>img.height)return null;   // 잘린 칸
-    let best=null,score=0;
+    let best=null,score=0,second=0;
     for(const [k,minR] of [[2.5,-1],[3,-2],[2,-1],[3.5,-2]]){
       const crop=mask(img,left+5*s,top+104*s,173*s,53*s,k/s,minR,20);
       const j=jamo((await kor.recognize(crop)).data.text.replace(/\n/g,''));
-      for(const n of names){const v=sim(n.j,j);if(v>score){score=v;best=n.x;}}
+      const top2=names.map(n=>[sim(n.j,j),n.x]).sort((a,b)=>b[0]-a[0]);
+      if(top2[0][0]>score){[score,best]=top2[0];second=top2[1]?.[0]||0;}
       if(score>0.93)break;
     }
     if(!best||score<0.6)return null;
@@ -567,10 +574,13 @@ async function scanArcanes(img){
     let qty=1,sure=true;
     if(red>20*s*s){const d=(await dig.recognize(mask(img,left+4*s,top+4*s,70*s,28*s,3/s,-1,20))).data.text.match(/x\s*(\d+)/);qty=d?+d[1]:1;sure=!!d&&+d[1]>0;}
     // 다이아 5칸 가운데가 밝으면 랭크가 오른 것
+    const dia=g.getImageData(Math.round(left+36*s),Math.round(top+158*s),Math.round(110*s),Math.round(19*s)).data;
+    let dots=0;for(let q=0;q<dia.length;q+=4)if(dia[q]-dia[q+1]>25)dots++;
+    if(dots<60*s*s)return null;   // 랭크 다이아가 잘린 카드
     let rank=0,last=0;for(let i=0;i<5;i++){const p=g.getImageData(Math.round(left+(46+22*i)*s),Math.round(top+167*s),1,1).data;if(Math.max(p[0],p[1],p[2])>150){rank++;last=i+1;}}
     const rok=last===rank;   // 다이아는 왼쪽부터 차례로 켜진다. 중간이 비면 잘못 센 것
     const th=document.createElement('canvas');th.width=180;th.height=180;th.getContext('2d').drawImage(img,left,top,183*s,183*s,0,0,180,180);
-    return {name:best.n,qty,tag:red>20*s*s,rank,score,nok:score>=0.9,qok:sure,rok,sure:sure&&rok&&score>=0.9,thumb:th.toDataURL('image/jpeg',0.8),x:left,y:top};
+    return {name:best.n,qty,tag:red>20*s*s,rank,score,nok:score>=0.9||(score>=0.78&&score-second>=0.15),qok:sure,rok,sure:sure&&rok&&(score>=0.9||(score>=0.78&&score-second>=0.15)),thumb:th.toDataURL('image/jpeg',0.8),x:left,y:top};
   };
   for(const b of blocks){const o=await readCard(cx(b)-91.5*s,b.y1-154*s);if(o)out.push(o);}
   // 카드는 가로·세로 225 간격으로 놓인다. 이름이 또렷한 카드로 기준을 잡고, 그 자리를 벗어난 것(문양을 글자로 착각한 것)은 버린다
@@ -749,9 +759,33 @@ function drawRanked(k){
 
 // 읽은 카드(이름|랭크 → 개수)를 저장해 두고, 보유 칸에는 0랭 낱장 개수로 환산해 넣는다
 let arcCards=load('wf_arccards')||{}, arcCheck=load('wf_arccheck')||[], arcSeen=new Set();
+// 랭크 올린 카드는 게임에서 겹치지 않고 한 장씩 따로 놓인다 → 한 화면에 보이는 장수를 센다
+function pile(list){
+  const out=[];
+  for(const f of list){
+    const g=f.rank>0&&out.find(o=>o.name===f.name&&o.rank===f.rank);
+    if(!g){out.push({...f,at:[[f.x,f.y]]});continue;}
+    if(g.at.some(([x,y])=>Math.abs(x-f.x)<40&&Math.abs(y-f.y)<40))continue;   // 같은 카드를 두 번 읽은 것
+    g.at.push([f.x,f.y]);g.qty+=f.qty;for(const k of ['nok','qok','rok','sure'])if(f[k]===false)g[k]=false;
+  }
+  return out.map(({at,...f})=>f);
+}
+// 겹쳐 찍힌 화면끼리는 더하지 않고, 이번 스캔에서 가장 많이 보인 장수를 쓴다 (직접 고친 값은 그대로)
+const peak=new Map();
+function settle(k,f){
+  if(f.rank===0)return keepTag(k,f)?f.qty:null;
+  const q=f.user?f.qty:Math.max(peak.get(k)||0,f.qty);peak.set(k,q);return q;
+}
+// 확인표에 올릴지: 아직 없거나, 이미 넣은 것보다 더 많이 보일 때
+function ask(list,f,had){
+  const o=list.find(o=>o.name===f.name&&o.rank===f.rank);
+  if(o){if(f.rank>0&&f.qty>o.qty)Object.assign(o,f);}
+  else if(had===undefined||(f.rank>0&&f.qty>had))list.push(f);
+}
+const answered=(o,f)=>o.name===f.name&&o.rank===f.rank&&(f.rank===0||o.qty<=f.qty);
 function arcPut(f){
-  if(!keepTag('a|'+f.name+'|'+f.rank,f))return;
-  arcCards[f.name+'|'+f.rank]=f.qty;arcSeen.add(f.name);arcSum(f.name);
+  const q=settle('a|'+f.name+'|'+f.rank,f);if(q===null)return;
+  arcCards[f.name+'|'+f.rank]=q;arcSeen.add(f.name);arcSum(f.name);
 }
 function arcSum(name){
   const sum=Object.entries(arcCards).reduce((a,[k,q])=>{const [n,r]=k.split('|');return n===name?a+q*need(+r):a;},0);
@@ -759,79 +793,83 @@ function arcSum(name){
   save('wf_arccards',arcCards);save('wf_arc',mine.arc);
 }
 function arcShow(){
-  const t=$('afound');$('aapply').hidden=!arcCheck.length;
+  const t=$('afound');
   save('wf_arccheck',arcCheck.slice(0,60));
-  t.innerHTML=arcCheck.length?checkHead(arcCheck.length,'아케인')+'<tbody>'+arcCheck.map((f,n)=>'<tr><td><img src="'+f.thumb+'" width="110" alt=""></td><td><input list="anames" data-a="'+n+'" data-k="name" value="'+esc(f.name)+'"></td><td><input type="number" min="0" max="5" data-a="'+n+'" data-k="rank" value="'+f.rank+'"></td><td><input type="number" min="0" data-a="'+n+'" data-k="qty" value="'+f.qty+'"></td><td>'+why(f,null)+'</td><td><button data-aok="'+n+'">맞음</button> <button data-adel="'+n+'">버리기</button></td></tr>').join('')+'</tbody>':'';
+  t.innerHTML=arcCheck.length?checkHead(arcCheck.length,'아케인')+'<tbody>'+arcCheck.map((f,n)=>'<tr><td><img src="'+f.thumb+'" width="110" alt=""></td><td><input list="anames" data-a="'+n+'" data-k="name" value="'+esc(f.name)+'"></td><td><input type="number" min="0" max="5" data-a="'+n+'" data-k="rank" value="'+f.rank+'"></td><td><input type="number" min="0" data-a="'+n+'" data-k="qty" value="'+f.qty+'"></td><td>'+why(f,null)+'</td><td><button class="yes" data-aok="'+n+'">넣기</button> <button data-adel="'+n+'">버리기</button></td></tr>').join('')+'</tbody>':'';
+  lined('afound',arcCheck.length);
 }
 // 왜 바로 안 넣었는지
 const why=(f,m)=>[f.nok===false&&'이름이 흐리게 읽힘',f.qok===false&&'개수를 못 읽음',(f.rok===false||(m&&f.rank>0&&f.rank<m))&&'랭크가 맞는지 확인'].filter(Boolean).join(' · ')||'확인 필요';
-const checkHead=(n,what)=>'<caption class="wait">⚠ 확인 필요 '+n+'개 — 잘 안 읽혀서 아직 내 목록에 안 넣었습니다. 그림과 비교해 틀린 칸만 고치고 <b>맞음</b>을 누르세요</caption><thead><tr><th>찍힌 화면</th><th>읽은 '+what+' 이름</th><th>랭크</th><th>개수</th><th>확인할 이유</th><th></th></tr></thead>';
-const arcProgress=()=>`아케인 ${arcSeen.size}종 반영 · 확인 필요 ${arcCheck.length}개`;
+const checkHead=(n,what)=>'<caption class="wait">⚠ 직접 확인할 것 '+n+'개 — 이것만 <b>아직 안 들어갔습니다</b>. 그림과 비교해서 맞으면 <b>넣기</b>, 엉뚱한 카드면 <b>버리기</b></caption><thead><tr><th>찍힌 화면</th><th>읽은 '+what+' 이름</th><th>랭크</th><th>개수</th><th>확인할 이유</th><th></th></tr></thead>';
+const arcProgress=()=>`아케인 ${arcSeen.size}종 자동으로 넣음 · 직접 확인할 것 ${arcCheck.length}개`;
 function arcTake(r){
-  for(const f of r){
-    const same=o=>o.name===f.name&&o.rank===f.rank;
-    if(f.sure){arcPut(f);arcCheck=arcCheck.filter(o=>!same(o));}
-    else if(!arcCheck.some(same)&&arcCards[f.name+'|'+f.rank]===undefined)arcCheck.push(f);
+  for(const f of pile(r)){
+    if(f.sure){arcPut(f);arcCheck=arcCheck.filter(o=>!answered(o,f));}
+    else ask(arcCheck,f,arcCards[f.name+'|'+f.rank]);
   }
   arcShow();drawRead('a',arcCards,DATA.arcanes);drawRanked('arc');$('astatus').textContent=arcProgress();
 }
-// 읽은 것: 이름·랭크·개수를 그대로 보여 준다
+// 읽은 것: 랭크별로 묶어 보여 준다
+const openGrp=new Set();
 function drawRead(p,cards,list){
   const rows=Object.entries(cards).map(([key,q])=>{const [n,r]=key.split('|'),x=(list||[]).find(v=>v.n===n)||{},rank=+r;
     const price=rank===0?x.p0:rank===x.m?x.pm:null;return {key,n,rank,q,price,m:x.m};}).sort((a,b)=>(b.price||0)-(a.price||0));
   $(p+'clear').hidden=!rows.length;
-  table(p+'read',rows.length?['이름','랭크','개수','개당(플)','']:[],rows.map(r=>tr([esc(r.n),r.rank+(r.m&&r.rank===r.m?' (풀랭)':''),r.q,val(r.price),'<button data-rdel="'+esc(r.key)+'">빼기</button>'])));
-  if(!rows.length)$(p+'read').innerHTML='';
-  else $(p+'read').insertAdjacentHTML('afterbegin','<caption class="ok">✅ 내 목록에 들어감 · '+rows.length+'개</caption>');
+  if(!rows.length){$(p+'read').innerHTML='';return;}
+  const G=[['0','랭크 없음 (0랭)',x=>x.rank===0],['mid','랭크 올리는 중',x=>x.rank>0&&x.rank!==x.m],['max','풀랭',x=>x.rank>0&&x.rank===x.m]];
+  $(p+'read').innerHTML='<caption class="ok">✅ 내 목록에 들어간 것 — 줄을 누르면 펼쳐집니다</caption>'+G.map(([id,name,f])=>{
+    const g=rows.filter(f),on=openGrp.has(p+id),n=g.reduce((a,x)=>a+x.q,0),sum=g.reduce((a,x)=>a+(x.price||0)*x.q,0);if(!g.length)return '';
+    return '<tbody class="grp"><tr data-grp="'+p+id+'"><td colspan="5">'+(on?'▼':'▶')+' <b>'+name+'</b> · '+g.length+'종 '+n.toLocaleString()+'개'+(sum?' · 약 '+sum.toLocaleString()+'플':'')+'</td></tr></tbody>'
+      +(on?'<tbody><tr class="hd"><td>이름</td><td>랭크</td><td>개수</td><td>개당(플)</td><td></td></tr>'+g.map(r=>tr([esc(r.n),r.rank,r.q,val(r.price),'<button data-rdel="'+esc(r.key)+'">빼기</button>'])).join('')+'</tbody>':'');}).join('');
 }
 // 부품: 이번에 반영된 것
 function drawDone(){
   const n=[...added];
   table('pdone',n.length?['이름','수량']:[],n.map(k=>tr([esc(k),own[k]??0])));
-  $('pdone').innerHTML=n.length?'<caption class="ok">✅ 내 목록에 들어감 · '+n.length+'개</caption>'+$('pdone').innerHTML:'';
+  $('pdone').innerHTML=n.length?'<caption class="ok">✅ 이번에 내 목록에 들어간 부품 · '+n.length+'개</caption>'+$('pdone').innerHTML:'';
 }
 let modCards=load('wf_modcards')||{}, modCheck=load('wf_modcheck')||[], modSeen=new Set();
 function modPut(f){
-  if(!keepTag('m|'+f.name+'|'+f.rank,f))return;
-  modCards[f.name+'|'+f.rank]=f.qty;modSeen.add(f.name);
+  const q=settle('m|'+f.name+'|'+f.rank,f);if(q===null)return;
+  modCards[f.name+'|'+f.rank]=q;modSeen.add(f.name);
   const zero=modCards[f.name+'|0']||0;          // 여분 칸은 팔 수 있는 0랭 개수
   if(f.rank===0){if(zero>0)mine.mod[f.name]=zero;else delete mine.mod[f.name];}
   save('wf_modcards',modCards);save('wf_mod',mine.mod);
 }
 function modShow(){
-  const t=$('mfound');$('mapply').hidden=!modCheck.length;
+  const t=$('mfound');
   save('wf_modcheck',modCheck.slice(0,60));
-  t.innerHTML=modCheck.length?checkHead(modCheck.length,'모드')+'<tbody>'+modCheck.map((f,n)=>'<tr><td><img src="'+f.thumb+'" width="130" alt=""></td><td><input list="mnames" data-a="'+n+'" data-k="name" value="'+esc(f.name)+'"></td><td><input type="number" min="0" max="10" data-a="'+n+'" data-k="rank" value="'+f.rank+'"></td><td><input type="number" min="0" data-a="'+n+'" data-k="qty" value="'+f.qty+'"></td><td>'+why(f,(DATA.mods||[]).find(v=>v.n===f.name)?.m)+'</td><td><button data-aok="'+n+'">맞음</button> <button data-adel="'+n+'">버리기</button></td></tr>').join('')+'</tbody>':'';
+  t.innerHTML=modCheck.length?checkHead(modCheck.length,'모드')+'<tbody>'+modCheck.map((f,n)=>'<tr><td><img src="'+f.thumb+'" width="130" alt=""></td><td><input list="mnames" data-a="'+n+'" data-k="name" value="'+esc(f.name)+'"></td><td><input type="number" min="0" max="10" data-a="'+n+'" data-k="rank" value="'+f.rank+'"></td><td><input type="number" min="0" data-a="'+n+'" data-k="qty" value="'+f.qty+'"></td><td>'+why(f,(DATA.mods||[]).find(v=>v.n===f.name)?.m)+'</td><td><button class="yes" data-aok="'+n+'">넣기</button> <button data-adel="'+n+'">버리기</button></td></tr>').join('')+'</tbody>':'';
+  lined('mfound',modCheck.length);
 }
-const modProgress=()=>`모드 ${modSeen.size}종 반영 · 확인 필요 ${modCheck.length}개`;
+const modProgress=()=>`모드 ${modSeen.size}종 자동으로 넣음 · 직접 확인할 것 ${modCheck.length}개`;
 function modDone(){modShow();drawRead('m',modCards,DATA.mods);drawRanked('mod');$('mstatus').textContent=modProgress();}
 function modTake(r){
-  for(const f of r){
-    const same=o=>o.name===f.name&&o.rank===f.rank, m=(DATA.mods||[]).find(v=>v.n===f.name)?.m;
+  for(const f of pile(r)){
+    const m=(DATA.mods||[]).find(v=>v.n===f.name)?.m;
     // 0랭·풀랭이 아닌 값은 점을 잘못 셌을 수 있어서 확인을 받는다
-    if(f.sure&&(f.rank===0||f.rank===m)){modPut(f);modCheck=modCheck.filter(o=>!same(o));}
-    else if(!modCheck.some(same)&&modCards[f.name+'|'+f.rank]===undefined)modCheck.push(f);
+    if(f.sure&&(f.rank===0||f.rank===m)){modPut(f);modCheck=modCheck.filter(o=>!answered(o,f));}
+    else ask(modCheck,f,modCards[f.name+'|'+f.rank]);
   }
   modDone();
 }
 $('mfile').onchange=e=>{scanFiles(e.target.files);e.target.value='';};
 $('mfound').onchange=e=>{const d=e.target.dataset;if(d.a===undefined)return;modCheck[d.a][d.k]=d.k==='name'?e.target.value.trim():Math.max(0,Math.floor(+e.target.value||0));};
-$('mfound').onclick=e=>{if(e.target.dataset.adel!==undefined){modCheck.splice(+e.target.dataset.adel,1);modDone();}
+$('mfound').onclick=e=>{if(e.target.dataset.allout){modCheck=[];modDone();return;}if(e.target.dataset.adel!==undefined){modCheck.splice(+e.target.dataset.adel,1);modDone();}
   const n=e.target.dataset.aok;if(n===undefined)return;const f=modCheck[n];
   if(!(DATA.mods||[]).some(a=>a.n===f.name)){alert('목록에 없는 이름입니다. 이름 칸을 눌러 목록에서 고르세요.');return;}
-  modCheck.splice(n,1);modPut({...f,tag:true});modDone();};
-$('mread').onclick=e=>{const k=e.target.dataset.rdel;if(!k)return;const [n,r]=k.split('|');delete modCards[k];tagged.delete('m|'+k);if(r==='0')delete mine.mod[n];save('wf_modcards',modCards);save('wf_mod',mine.mod);modDone();};
-$('aread').onclick=e=>{const k=e.target.dataset.rdel;if(!k)return;delete arcCards[k];tagged.delete('a|'+k);arcSum(k.split('|')[0]);arcDone();};
-$('mapply').onclick=()=>{const ok=modCheck.filter(f=>(DATA.mods||[]).some(a=>a.n===f.name));ok.forEach(modPut);modCheck=modCheck.filter(f=>!ok.includes(f));modDone();};
-$('mclear').onclick=()=>{if(!confirm('읽은 모드 기록을 지울까요? 여분 칸에 들어간 수량도 함께 지웁니다.'))return;for(const k of Object.keys(modCards))delete mine.mod[k.split('|')[0]];modCards={};modCheck=[];tagged.clear();modSeen=new Set();save('wf_modcards',modCards);save('wf_mod',mine.mod);modDone();};
-$('aclear').onclick=()=>{if(!confirm('읽은 아케인 기록을 지울까요? 보유 칸에 들어간 수량도 함께 지웁니다.'))return;for(const k of Object.keys(arcCards))delete mine.arc[k.split('|')[0]];arcCards={};arcCheck=[];tagged.clear();arcSeen=new Set();save('wf_arccards',arcCards);save('wf_arc',mine.arc);arcShow();drawRead('a',arcCards,DATA.arcanes);drawRanked('arc');$('astatus').textContent='';};
+  modCheck.splice(n,1);modPut({...f,tag:true,user:true});modDone();};
+const grpClick=(e,draw)=>{const g=e.target.closest('[data-grp]');if(!g)return false;const k=g.dataset.grp;openGrp.has(k)?openGrp.delete(k):openGrp.add(k);draw();return true;};
+$('mread').onclick=e=>{if(grpClick(e,()=>drawRead('m',modCards,DATA.mods)))return;const k=e.target.dataset.rdel;if(!k)return;const [n,r]=k.split('|');delete modCards[k];tagged.delete('m|'+k);peak.delete('m|'+k);if(r==='0')delete mine.mod[n];save('wf_modcards',modCards);save('wf_mod',mine.mod);modDone();};
+$('aread').onclick=e=>{if(grpClick(e,()=>drawRead('a',arcCards,DATA.arcanes)))return;const k=e.target.dataset.rdel;if(!k)return;delete arcCards[k];tagged.delete('a|'+k);peak.delete('a|'+k);arcSum(k.split('|')[0]);arcDone();};
+$('mclear').onclick=()=>{if(!confirm('읽은 모드 기록을 지울까요? 여분 칸에 들어간 수량도 함께 지웁니다.'))return;for(const k of Object.keys(modCards))delete mine.mod[k.split('|')[0]];modCards={};modCheck=[];tagged.clear();peak.clear();modSeen=new Set();save('wf_modcards',modCards);save('wf_mod',mine.mod);modDone();};
+$('aclear').onclick=()=>{if(!confirm('읽은 아케인 기록을 지울까요? 보유 칸에 들어간 수량도 함께 지웁니다.'))return;for(const k of Object.keys(arcCards))delete mine.arc[k.split('|')[0]];arcCards={};arcCheck=[];tagged.clear();peak.clear();arcSeen=new Set();save('wf_arccards',arcCards);save('wf_arc',mine.arc);arcShow();drawRead('a',arcCards,DATA.arcanes);drawRanked('arc');$('astatus').textContent='';};
 $('afile').onchange=e=>{scanFiles(e.target.files);e.target.value='';};
 $('afound').onchange=e=>{const d=e.target.dataset;if(d.a===undefined)return;arcCheck[d.a][d.k]=d.k==='name'?e.target.value.trim():Math.max(0,Math.floor(+e.target.value||0));};
-$('afound').onclick=e=>{if(e.target.dataset.adel!==undefined){arcCheck.splice(+e.target.dataset.adel,1);arcDone();}
+$('afound').onclick=e=>{if(e.target.dataset.allout){arcCheck=[];arcDone();return;}if(e.target.dataset.adel!==undefined){arcCheck.splice(+e.target.dataset.adel,1);arcDone();}
   const n=e.target.dataset.aok;if(n===undefined)return;const f=arcCheck[n];
   if(!(DATA.arcanes||[]).some(a=>a.n===f.name)){alert('목록에 없는 이름입니다. 이름 칸을 눌러 목록에서 고르세요.');return;}
-  arcCheck.splice(n,1);arcPut({...f,tag:true});arcDone();};
-$('aapply').onclick=()=>{const ok=arcCheck.filter(f=>(DATA.arcanes||[]).some(a=>a.n===f.name));ok.forEach(arcPut);arcCheck=arcCheck.filter(f=>!ok.includes(f));arcDone();};
+  arcCheck.splice(n,1);arcPut({...f,tag:true,user:true});arcDone();};
 function arcDone(){arcShow();drawRead('a',arcCards,DATA.arcanes);drawRanked('arc');$('astatus').textContent=arcProgress();}
 for(const k of ranked){
   $(k+'btn').onclick=()=>{limit[k]+=30;drawRanked(k);};
