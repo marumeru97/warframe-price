@@ -75,11 +75,12 @@ th:first-child{position:sticky;left:0;z-index:1}td.none{position:static;max-widt
 body,body[data-tab=part]{--ac:#ffbe55;--bar:#f0a830;--on:#3d2d10;--glow:#4d3710}
 body[data-tab=arc]{--ac:#c08bff;--bar:#a86cf5;--on:#331f52;--glow:#3b2266}
 body[data-tab=mod]{--ac:#5cb8ff;--bar:#3ea2f0;--on:#12314d;--glow:#123e66}
+body[data-tab=sell]{--ac:#ff8a7a;--bar:#f26d5b;--on:#43201a;--glow:#4d231c}
 body[data-tab=rep]{--ac:#4fdc9a;--bar:#2fc581;--on:#11392a;--glow:#10493a}
 body{background:radial-gradient(1000px 460px at 50% -120px,var(--glow) 0,transparent 72%),var(--bg);transition:background-color .2s}
 h1{background:linear-gradient(90deg,#fff 30%,var(--ac));-webkit-background-clip:text;color:transparent}
 nav button{border-bottom:3px solid transparent}
-nav button[data-t=part]{--c:#ffbe55}nav button[data-t=arc]{--c:#c08bff}nav button[data-t=mod]{--c:#5cb8ff}nav button[data-t=rep]{--c:#4fdc9a}
+nav button[data-t=part]{--c:#ffbe55}nav button[data-t=arc]{--c:#c08bff}nav button[data-t=mod]{--c:#5cb8ff}nav button[data-t=rep]{--c:#4fdc9a}nav button[data-t=sell]{--c:#ff8a7a}
 nav button::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:1px}
 nav button.on{background:var(--on);color:var(--c);border-bottom-color:var(--c)}
 section{border-top:2px solid color-mix(in srgb,var(--ac) 55%,var(--line))}
@@ -130,7 +131,10 @@ caption.ok{background:#103322;color:#6fe0a4;border-left:4px solid #3ecf8e}
 <button type="button" id="creset">처음 색으로</button>
 <span class="sub" id="decomsg">이 브라우저에만 저장됩니다. 배경색·칸 색은 글자가 보이게 어둡게 맞춥니다.</span>
 </div>
-<nav><button data-t="part">프라임 부품</button> <button data-t="arc">아케인</button> <button data-t="mod">모드</button> <button data-t="rep">평판</button></nav>
+<nav><button data-t="part">프라임 부품</button> <button data-t="arc">아케인</button> <button data-t="mod">모드</button> <button data-t="rep">평판</button> <button data-t="sell" hidden>마켓 올리기</button></nav>
+<div id="t-sell" hidden><section><h2>마켓에 올릴 것</h2><div class="sub">스캔해서 들어간 것 중 <b>남길 몫을 뺀 여분</b>입니다. 아케인은 풀랭 1개 만들 몫, 모드는 1장, 부품은 설정의 남길 세트 수만큼 남깁니다. 두캇으로 바꾸는 게 나은 부품은 뺐습니다. 이 탭은 확장 프로그램을 깐 크롬에서만 보입니다.</div>
+<div class="tool"><label>개당 <input type="number" id="sellmin" value="5" min="1" style="width:70px;min-width:0;flex:none"> 플 이상만</label> <button type="button" id="sell20">점수 높은 20개만 고르기</button> <button type="button" id="sellall">전부 고르기</button> <button type="button" id="sellnone">모두 빼기</button></div>
+<button type="button" class="main" id="sellgo"></button><div class="sub" id="sellmsg"></div><table id="selllist"></table></section></div>
 <div id="t-part">
 <div class="tiles res"><div class="tile"><span>담을 수 있는 두캇</span><b id="k1">0</b><span id="k1s"></span><div class="meter"><i id="k1m"></i></div></div>
 <div class="tile"><span>유저에게 팔면</span><b id="k2">0</b><span>플래티넘 (현재 가격 기준)</span></div>
@@ -747,6 +751,7 @@ function init(){
   SETP=DATA.sets||{};
   ranked.forEach(drawRanked);
   if(document.body.dataset.tab==='rep')drawRep();
+  if(document.body.dataset.tab==='sell')drawSell();
   $('anames').innerHTML=(DATA.arcanes||[]).map(x=>'<option value="'+esc(x.n)+'">').join('');
   $('mnames').innerHTML=(DATA.mods||[]).map(x=>'<option value="'+esc(x.n)+'">').join('');
   if(!found.length)found=load('wf_found')||[];showFound();arcShow();modShow();drawRead('a',arcCards,DATA.arcanes);drawRead('m',modCards,DATA.mods);
@@ -1147,7 +1152,49 @@ function seg(id){const s=$(id),d=document.createElement('div');d.className='seg'
 ['vossort','arcf','arcsort','modf','modsort','repsort','repkind','invf','invsort'].forEach(seg);
 $('invf').onchange=$('invsort').onchange=render;
 $('vossort').onchange=$('voskeep').onchange=drawVos;
-const show=t=>{document.body.dataset.tab=t;if(t==='rep')drawRep();for(const b of document.querySelectorAll('nav button')){b.classList.toggle('on',b.dataset.t===t);$('t-'+b.dataset.t).hidden=b.dataset.t!==t;}};
+// 마켓에 올릴 것: 남길 몫을 뺀 여분을 모은다. 실제로 올리는 일은 크롬 확장이 한다(없으면 이 탭은 안 보임)
+const sellSet=load('wf_sell')||{pick:{},edit:{}};
+function sellList(){
+  const out=[],add=(kind,x,rank,qty,price,vols,sc)=>{if(qty>0&&price>0)out.push({key:kind+'|'+x+'|'+(rank??''),kind,n:x,rank,qty,price,vols,sc});};
+  const ps=scorer(DATA.items,x=>x.price||0,x=>x.v,x=>trend(x.s,x.a));
+  for(const p of rows())if(p.verdict==='플래티넘')add('부품',p.name,null,p.spare,p.price,p.v,ps(p));
+  const as=scorer(DATA.arcanes||[],x=>x.p0||0,sold,x=>trend(x.s0,x.a0));
+  for(const x of DATA.arcanes||[]){
+    const all=mine.arc[x.n]||0;if(!all)continue;
+    const sum=Object.entries(arcCards).reduce((a,[k,q])=>{const [n,r]=k.split('|');return n===x.n?a+q*need(+r):a;},0), same=sum===all;
+    let spare=all-need(x.m);if(spare<=0)continue;
+    const top=x.m&&same?Math.min(arcCards[x.n+'|'+x.m]||0,Math.floor(spare/need(x.m))):0;spare-=top*need(x.m);
+    if(x.m)add('아케인',x.n,x.m,top,x.pm,x.vm,as(x));
+    add('아케인',x.n,0,Math.min(same?arcCards[x.n+'|0']||0:all,spare),x.p0,x.v0,as(x));
+  }
+  const ms=scorer(DATA.mods||[],x=>x.p0||0,sold,x=>trend(x.s0,x.a0));
+  for(const x of DATA.mods||[]){
+    const zero=mine.mod[x.n]||0,up=Object.entries(modCards).some(([k,q])=>{const [n,r]=k.split('|');return n===x.n&&+r>0&&q>0;});
+    add('모드',x.n,0,up?zero:zero-1,x.p0,x.v0,ms(x));
+    if(x.m)add('모드',x.n,x.m,(modCards[x.n+'|'+x.m]||0)-1,x.pm,x.vm,ms(x));
+  }
+  const min=Math.max(1,+$('sellmin').value||1);
+  return out.map(o=>{const e=sellSet.edit[o.key]||{};return {...o,max:o.qty,qty:Math.min(e.qty??o.qty,o.qty),price:e.price??o.price};}).filter(o=>o.price>=min).sort((a,b)=>b.sc-a.sc||b.price-a.price);
+}
+function drawSell(){
+  const l=sellList(),on=l.filter(o=>sellSet.pick[o.key]&&o.qty>0);
+  $('sellgo').textContent='고른 '+on.length+'개 마켓으로 보내기';$('sellgo').disabled=!on.length;
+  $('sellmsg').textContent=on.length?'다 팔리면 '+on.reduce((a,o)=>a+o.qty*o.price,0).toLocaleString()+'플 · 누르면 마켓이 열리고, 거기서 한 번 더 확인한 뒤 올라갑니다.':l.length?'올릴 것을 고르세요.':'올릴 여분이 없습니다. 먼저 스캔하세요.';
+  table('selllist',['물건','고르기','종류','랭크','수량','개당 플','판매량','종합'],l.map(o=>tr([esc(o.n),'<input type="checkbox" data-pick="'+esc(o.key)+'" aria-label="'+esc(o.n)+' 고르기"'+(sellSet.pick[o.key]?' checked':'')+'>',o.kind,o.rank??'-','<input type="number" min="0" max="'+o.max+'" data-sq="'+esc(o.key)+'" value="'+o.qty+'"> / '+o.max,'<input type="number" min="1" data-sp="'+esc(o.key)+'" value="'+o.price+'">',vol(o.vols||0),score(o.sc)])));
+}
+{
+  const keep=()=>{save('wf_sell',sellSet);drawSell();},only=f=>{sellSet.pick={};sellList().filter(f).forEach(o=>sellSet.pick[o.key]=1);keep();};
+  $('sell20').onclick=()=>only((o,i)=>i<20);$('sellall').onclick=()=>only(()=>true);$('sellnone').onclick=()=>only(()=>false);$('sellmin').onchange=drawSell;
+  $('selllist').onchange=e=>{const d=e.target.dataset,v=Math.floor(+e.target.value);
+    if(d.pick){if(e.target.checked)sellSet.pick[d.pick]=1;else delete sellSet.pick[d.pick];}
+    else if(d.sq)(sellSet.edit[d.sq]??={}).qty=Math.max(0,v||0);
+    else if(d.sp){const x=(sellSet.edit[d.sp]??={});if(v>0)x.price=v;else delete x.price;}
+    keep();};
+  $('sellgo').onclick=()=>{const l=sellList().filter(o=>sellSet.pick[o.key]&&o.qty>0);window.postMessage({wfup:l.map(o=>({n:o.n,rank:o.rank,qty:o.qty,price:o.price}))},location.origin);};
+  addEventListener('message',e=>{if(e.source===window&&e.data?.wfupSaved)window.open('https://warframe.market/','wfmarket');});
+  document.querySelector('nav [data-t=sell]').hidden=!document.documentElement.dataset.wfup;
+}
+const show=t=>{document.body.dataset.tab=t;if(t==='rep')drawRep();if(t==='sell')drawSell();for(const b of document.querySelectorAll('nav button')){b.classList.toggle('on',b.dataset.t===t);$('t-'+b.dataset.t).hidden=b.dataset.t!==t;}};
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>show(b.dataset.t);
 show('part');
 $('scan').onclick=()=>startScan('part');$('ascan').onclick=()=>startScan('arc');$('mscan').onclick=()=>startScan('mod');
