@@ -107,7 +107,7 @@ def main():
     data = (get("/v2/items") or {}).get("data")
     if not data:
         sys.exit("품목 목록을 받지 못했습니다.")
-    out = {"updated": NOW.isoformat(), "items": [], "sets": {}, "setstat": {}, "arcanes": [], "mods": []}
+    out = {"updated": NOW.isoformat(), "items": [], "sets": {}, "setstat": {}, "arcanes": [], "mods": [], "mr": {}}
     MONTHS.update(load_history())
     for i in data:
         tags, slug = set(i.get("tags", [])), i["slug"]
@@ -131,6 +131,8 @@ def main():
             if "set" in tags:
                 v, s, a, n = history(slug).get(0, NONE)
                 p = lowest(slug, None, n or s or a)
+                if p and i.get("gameRef"):
+                    out["mr"][i["gameRef"]] = {"p": p, "v": v, "g": slug, "s": 1}
                 if p:
                     k = name(i).split(" 프라임")[0]
                     out["sets"][k] = p
@@ -138,7 +140,15 @@ def main():
             else:
                 v, s, a, n = history(slug).get(0, NONE)
                 out["items"].append({"name": name(i), "price": lowest(slug, None, n or s or a), "v": v, "s": s, "a": a, "d": i.get("ducats")})
-    print({k: len(out[k]) for k in ("items", "sets", "arcanes", "mods")}, "요청", calls, "실패", fails)
+        elif "mod" not in tags and i.get("gameRef") and (
+                ("set" in tags and tags & {"weapon", "warframe", "sentinel", "archwing"})
+                or ("weapon" in tags and not tags & {"component", "blueprint"})):
+            # 랭크업 탭용: 프리즈마·반달·신디케이트 등 프라임이 아닌 장비
+            v, s, a, n = history(slug).get(0, NONE)
+            p = lowest(slug, None, n or s or a)
+            if p:
+                out["mr"][i["gameRef"]] = {"p": p, "v": v, "g": slug, "s": int("set" in tags)}
+    print({k: len(out[k]) for k in ("items", "sets", "arcanes", "mods", "mr")}, "요청", calls, "실패", fails)
     # 많이 실패하면 저장하지 않는다 (기존 페이지가 그대로 남음)
     if fails > calls * 0.2 or not (out["items"] and out["arcanes"] and out["mods"]):
         sys.exit("받은 자료가 부족해 갱신을 건너뜁니다.")
