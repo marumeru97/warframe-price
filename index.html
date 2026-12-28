@@ -472,7 +472,7 @@ async function gridCells(img,names,geo){
   let g=same&&await findGrid(img,names,kor,same.x0,same.x1);
   if(!g)g=await findGrid(img,names,kor);
   if(!g)return null;
-  const wide=g.P*0.9,a=Math.max(0,g.X.at+g.X.min*g.X.p-wide),b=Math.min(img.width,g.X.at+g.X.max*g.X.p+wide);
+  const wide=g.P*0.9,miss=[],a=Math.max(0,g.X.at+g.X.min*g.X.p-wide),b=Math.min(img.width,g.X.at+g.X.max*g.X.p+wide);
   lastGrid={w:img.width,h:img.height,kind:geo.kind,x0:same?Math.min(same.x0,a):a,x1:same?Math.max(same.x1,b):b};
   const {P,X,Y,T}=g,size=cardWidth(img,g,geo.size/geo.unit),s=size/geo.size,out=[],todo=[];
   if(geo.align)geo.align(img,g,s);
@@ -491,14 +491,22 @@ async function gridCells(img,names,geo){
     for(let n=todo.length-1;n>=0;n--)if(todo[n].r===rr)todo.splice(n,1);}
   await Promise.all(kors.map(async w=>{await w.setParameters({tessedit_pageseg_mode:'6'});
     for(let q;q=todo.shift();){const {c,r,left,top,bottom,at}=q;
-      const n=await readName(img,left-4*s,bottom-geo.nameH*s,size+8*s,(geo.nameH+5)*s,s,T,names,w,geo.small&&(geo.small+5)*s);
-      if(!n||n.score<0.6)continue;
+      let n=await readName(img,left-4*s,bottom-geo.nameH*s,size+8*s,(geo.nameH+5)*s,s,T,names,w,geo.small&&(geo.small+5)*s);
+      if(geo.kind==='p'&&(!n||!n.ok)){ // 한 번 더: 글자 상자를 조금 다르게 잘라 읽는다
+        const m=await readName(img,left+1*s,bottom-(geo.nameH+4)*s,size-2*s,(geo.nameH+8)*s,s,T,names,w,(geo.small+2)*s);
+        if(m&&(!n||(m.ok&&(m.score>=n.score||m.x===n.x))||(!n.ok&&m.score>n.score+0.05)))n=m;}
+      if(!n||n.score<0.6){miss.push({c,r,left,top,s,T,size});continue;}
       out[at]={...n,c,r,left,top,s,T,size};}}));
   // 카드 목록 밖(오른쪽 설명창 등)의 글자는 버린다: 확실하게 읽힌 열 사이만 인정
   const got=out.filter(Boolean),sure=got.filter(o=>o.score>=0.88).map(o=>o.c),lo=Math.min(X.min,...sure),hi=Math.max(X.max,...sure),rows=new Set(got.filter(o=>o.score>=0.88&&o.c>=lo&&o.c<=hi).map(o=>o.r)),ok=got.filter(o=>o.c>=lo&&o.c<=hi&&rows.has(o.r));
   for(const o of ok){lastGrid.x0=Math.max(0,Math.min(lastGrid.x0,o.left-g.P*0.4));lastGrid.x1=Math.min(img.width,Math.max(lastGrid.x1,o.left+g.P*1.4));}
+  const rs=ok.map(o=>o.r);for(const o of got)if(!ok.includes(o))miss.push(o);
+  ok.miss=miss.filter(o=>o.c>=lo&&o.c<=hi&&o.r>=Math.min(...rs)&&o.r<=Math.max(...rs)); // 맨 아래 잘린 줄은 넘기면 읽히므로 묻지 않는다
   return ok;
 }
+// 카드 그림의 지문: 같은 카드를 다른 장에서 다시 찍었는지 알아본다
+function printOf(img,l,t,z){const c=document.createElement('canvas');c.width=c.height=14;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(img,l+z*.04,t+z*.2,z*.92,z*.78,0,0,14,14);const d=g.getImageData(0,0,14,14).data,v=[];for(let i=0;i<d.length;i+=4)v.push(d[i]+d[i+1]+d[i+2]);const m=v.reduce((a,b)=>a+b,0)/v.length,n=Math.hypot(...v.map(x=>x-m))||1;return v.map(x=>+((x-m)/n).toFixed(3));}
+const alike=(a,b)=>a&&b&&a.reduce((t,x,i)=>t+x*b[i],0)>0.95;
 // 맨 윗줄에서 개수를 절반 넘게 못 읽었으면 위가 잘린 줄이다 → 묻지 않고 건너뛴다 (온전히 보일 때 읽힘)
 function dropCut(out){
   const y=Math.min(...out.map(o=>o.y)),top=out.filter(o=>o.y-y<40),bad=top.filter(o=>!o.qok);
@@ -509,13 +517,14 @@ async function scanImage(img){
   const {dig}=await getWorkers(),names=DATA.items.map(i=>({x:i,j:jamo(i.name)}));
   const cells=await gridCells(img,names,{kind:'p',unit:138,size:123,base:119,need:123,nameH:53,small:37});if(!cells)return [];
   await dig.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'x0123456789'});
-  const out=[];
-  for(const c of cells){const {left,top,s,T}=c;
+  const out=[],un=[];
+  for(const c of [...cells,...cells.miss||[]]){const {left,top,s,T}=c;
     // 왼쪽 위 표시(체크·x)가 있으면 그 옆 숫자가 보유 수량
     const tag=countNear(img,left+2*s,top+2*s,21*s,21*s,T,80)>18*s*s;let q={n:1,ok:true};
     if(tag){q=readCount(img,left+3*s,top+1*s,50*s,20*s,T,11.5*s,17*s);if(q.n===null&&q.ok)q={n:1,ok:true};else if(q.n===null)q={n:1,ok:false};}
-    out.push({name:c.x.name,qty:q.n,tag,score:c.score,nok:c.ok,qok:q.ok,sure:c.ok&&q.ok,thumb:thumbOf(img,left,top,c.size),x:left,y:top});}
-  return dropCut(out);
+    const print=printOf(img,left,top,c.size);if((cells.miss||[]).includes(c)){un.push({name:'',qty:q.n,score:0,unread:true,print,thumb:thumbOf(img,left,top,c.size)});continue;}
+    out.push({print,name:c.x.name,qty:q.n,tag,score:c.score,nok:c.ok,qok:q.ok,sure:c.ok&&q.ok,thumb:thumbOf(img,left,top,c.size),x:left,y:top});}
+  const res=out.length?dropCut(out):out;res.unread=un;return res;
 }
 // 아케인은 이름 바로 밑에 다이아 줄이 있어 이름 상자에 같이 묶이기 쉽다 → 다이아 줄의 높이로 세로 위치를 다시 맞춘다
 function alignDia(img,g,s){
@@ -559,14 +568,14 @@ async function scanArcanes(img){
 }
 const lined=(el,n)=>{if(n)$(el).insertAdjacentHTML('beforeend','<tfoot><tr><td colspan="9"><button data-allout="1">남은 '+n+'개 모두 버리기</button></td></tr></tfoot>');};
 function showFound(){
-  $('found').innerHTML=found.length?'<caption class="wait">⚠ 직접 확인할 것 '+found.length+'개 — 이것만 <b>아직 안 들어갔습니다</b>. 그림과 비교해서 맞으면 <b>넣기</b>, 엉뚱한 카드면 <b>버리기</b></caption><thead><tr><th>찍힌 화면</th><th>읽은 부품 이름</th><th>개수</th><th></th></tr></thead><tbody>'+found.map((f,n)=>'<tr><td><img src="'+f.thumb+'" width="80" alt=""></td><td><input list="names" size="30" data-f="'+n+'" data-k="name" value="'+esc(f.name)+'"></td><td><input type="number" min="0" data-f="'+n+'" data-k="qty" value="'+f.qty+'"></td><td><button class="yes" data-ok="'+n+'">넣기</button> <button data-del="'+n+'">버리기</button></td></tr>').join('')+'</tbody>':'';
+  $('found').innerHTML=found.length?'<caption class="wait">⚠ 직접 확인할 것 '+found.length+'개 — 이것만 <b>아직 안 들어갔습니다</b>. 그림과 비교해서 맞으면 <b>넣기</b>, 엉뚱한 카드면 <b>버리기</b>. 이름 칸이 비어 있으면 <b>못 읽은 카드</b>입니다</caption><thead><tr><th>찍힌 화면</th><th>읽은 부품 이름</th><th>개수</th><th></th></tr></thead><tbody>'+found.map((f,n)=>'<tr><td><img src="'+f.thumb+'" width="80" alt=""></td><td><input list="names" size="30" data-f="'+n+'" data-k="name" placeholder="못 읽음 — 이름을 적으세요" value="'+esc(f.name)+'"></td><td><input type="number" min="0" data-f="'+n+'" data-k="qty" value="'+f.qty+'"></td><td><button class="yes" data-ok="'+n+'">넣기</button> <button data-del="'+n+'">버리기</button></td></tr>').join('')+'</tbody>':'';
   lined('found',found.length);save('wf_found',found.slice(0,60));
 }
 let queue=Promise.resolve();
 const tagged=new Set();
 const keepTag=(k,f)=>{if(f.tag){tagged.add(k);return true;}return f.tag===undefined||!tagged.has(k);};
 function merge(r){
-  for(const f of r){const i=found.findIndex(o=>o.name===f.name);if(i<0)found.push(f);else if(f.score>found[i].score)found[i]=f;}
+  for(const f of r){const i=found.findIndex(o=>!o.unread&&o.name===f.name);if(i<0)found.push(f);else if(f.score>found[i].score)found[i]=f;}
 }
 let scanMode='part', stream=null, grab=null, ac=null, pip=null, pending=0, shots=0,empty=0,seen=0, added=new Set();
 // 알림: 큰 글씨 + 작은 알림창
@@ -579,11 +588,16 @@ function beep(){
 }
 const progress=()=>`자동으로 넣음 ${added.size}개 · 직접 확인할 것 ${found.length}개`+(pending?` · 읽는 중 ${pending}장`:'');
 // 확실한 것은 바로 내 목록에, 애매한 것만 확인 표에 남긴다
+let prints=[];
 function take(r){
+  for(const f of r)if(f.score>=0.8&&f.sure)prints.push(f.print);
+  // 못 읽은 카드도 그림으로 보여 준다
+  for(const f of r.unread||[])if(!found.some(o=>o.unread&&alike(o.print,f.print)))found.push(f);
   for(const f of r){
     if(f.score>=0.8&&f.sure){if(!keepTag('p|'+f.name,f))continue;own[f.name]=f.qty;added.add(f.name);found=found.filter(o=>o.name!==f.name);}
     else if(!added.has(f.name))merge([f]);
   }
+  found=found.filter(o=>!prints.some(q=>alike(o.print,q))); // 다른 장에서 제대로 읽힌 카드는 묻지 않는다
   save('wf_own2',own);showFound();drawDone();render();
 }
 function stopScan(){
@@ -614,7 +628,7 @@ async function startScan(mode){
   try{stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});}
   catch(e){note('화면 공유를 시작하지 못했습니다. 다시 눌러 워프레임 창을 고르세요.');return;}
   const mine=stream,v=document.createElement('video');v.muted=true;v.srcObject=mine;
-  mine.getVideoTracks()[0].onended=stopScan;btn.textContent='■ 스캔 끝내기';added=new Set();shots=0;empty=0;seen=0;lastGrid=null;
+  mine.getVideoTracks()[0].onended=stopScan;btn.textContent='■ 스캔 끝내기';added=new Set();prints=[];if(scanMode==='part')found=found.filter(o=>!o.unread);shots=0;empty=0;seen=0;lastGrid=null;
   const s=document.createElement('canvas');s.width=64;s.height=36;
   const sg=s.getContext('2d',{willReadFrequently:true});
   const diff=(a,b)=>{if(!a||!b)return 999;let d=0;for(let i=0;i<a.length;i+=4)d+=Math.abs(a[i]-b[i]);return d/(a.length/4);};
@@ -1276,18 +1290,18 @@ function readProfile(text){
   }catch(e){$('mrmsg').innerHTML='<em class="pill hot">못 읽음</em> '+esc(e.message);}
 }
 // 살 수 있는 값: 세트 통째 / 모자란 부품만 따로 중 싼 쪽
-function buyInfo(g,marks){
+function buyInfo(g,marks,n=1){
   const x=DATA.mr?.['/Lotus/'+g.u],k=g.n.includes(' 프라임')?g.n.split(' 프라임')[0]:null;
   let p=x?.p??null,v=x?.v??null,how='',slug=x?.g;
-  if(k){p=setp[k]??SETP[k]??p;v=DATA.setstat?.[k]?.v??v;
+  p=p===null?null:p*n;if(k){const one=setp[k]??SETP[k];p=one?one*n:p;v=DATA.setstat?.[k]?.v??v;
     const parts=marks.get(k)||[];
-    if(parts.length){const miss=parts.map(i=>[i,Math.max(0,per(i.name)-(own[i.name]||0))]).filter(m=>m[1]>0),have=miss.length<parts.length||miss.some(([i,q])=>q<per(i.name));
+    if(parts.length){const miss=parts.map(i=>[i,Math.max(0,per(i.name)*n-(own[i.name]||0))]).filter(m=>m[1]>0),have=miss.length<parts.length||miss.some(([i,q])=>q<per(i.name)*n);
       const cost=miss.every(([i])=>(price[i.name]??i.price)>0)?miss.reduce((a,[i,q])=>a+(price[i.name]??i.price)*q,0):null;
       if(!miss.length){p=0;how='부품을 다 갖고 있음. 만들기만 하면 됨';}
-      else if(cost!==null&&(p===null||cost<=p-(have?1:5))){p=cost;how=(have?'스캔에 없는 부품: ':'부품 따로: ')+miss.map(([i,q])=>i.name.split(' 프라임 ')[1]+(q>1?' '+q+'개':'')+' '+(price[i.name]??i.price)+'플').join(', ');}
+      else if(cost!==null&&(p===null||cost<=p-(have?1:5))){p=cost;how=(have?'모자란 부품만: ':'부품 따로: ')+miss.map(([i,q])=>i.name.split(' 프라임 ')[1]+' '+q+'개 '+(price[i.name]??i.price)*q+'플').join(', ');}
     }}
   if(p===null)return null;
-  return {p,v,how:how||(k?'세트 통째로':x?.s?'세트 통째로':'완제품'),slug};
+  return {p,v,how:how||(k||x?.s?'세트 통째로'+(n>1?' '+n+'개':''):'완제품'+(n>1?' '+n+'개':'')),slug};
 }
 function market(all){
   const marks=new Map();for(const i of DATA.items){const k=i.name.split(' 프라임')[0];if(!marks.has(k))marks.set(k,[]);marks.get(k).push(i);}
@@ -1295,7 +1309,10 @@ function market(all){
   for(const g of all){if(g.xp>0||g.left<=0)continue;
     const b=buyInfo(g,marks);if(!b){none.push(g);continue;}
     // 아크- 무기처럼 다른 무기가 재료로 드는 것은 그 값도 더한다
-    let ok=true;for(const [u,q] of g.ing||[]){const m=by.get(u),mb=m&&buyInfo(m,marks);if(!mb){ok=false;break;}b.p+=mb.p*q;b.how+=' + 재료 '+m.n+' '+q+'개 '+mb.p*q+'플';}
+    let ok=true;for(const [u,q] of g.ing||[]){const m=by.get(u),got=Math.min(q,mrs.built?.[u]||0),lack=q-got;if(!m){ok=false;break;}
+      const mb=lack?buyInfo(m,marks,lack):{p:0};if(!mb){ok=false;break;}
+      if(!b.need){b.how+=' '+b.p+'플';b.need=[];}b.p+=mb.p;b.need.push([u,m.n,q,got]);
+      b.how+=lack?'\n재료 '+m.n+' '+lack+'개 '+mb.p+'플 ('+mb.how+')':'';}
     if(ok)shop.push({...g,...b});else none.push(g);}
   return {shop,none};
 }
@@ -1314,6 +1331,8 @@ let mrlimit=30,mrlist=[],mrauto={};
 const info=g=>MRG[g.u]||['',3,['구하는 곳 자료가 없음. 위키에서 확인하세요'],'',0,g.n]; // [그림, 난이도, 구하는 곳, 재료, 크레딧, 영어 이름]
 const mrName=x=>x.slug?'<a href="https://warframe.market/ko/items/'+encodeURIComponent(x.slug)+'" target="_blank" rel="noopener noreferrer">'+esc(x.n)+'</a>':esc(x.n);
 const mrPic=x=>'<img class="mp" loading="lazy" alt="" src="https://cdn.warframestat.us/img/'+encodeURIComponent(info(x)[0])+'" onerror="this.style.visibility=\'hidden\'">';
+// 재료로 드는 무기는 완제품을 이미 갖고 있을 수 있다. 부품 스캔에는 안 나오므로 직접 고르게 한다
+const mrHow=x=>'<span class="how">'+esc(x.how).replace(/\n/g,'<br>')+(x.need||[]).map(([u,n,q,got])=>'<br>이미 만든 '+esc(n)+' <select data-built="'+esc(u)+'" aria-label="이미 만든 '+esc(n)+' 개수">'+Array.from({length:q+1},(_,i)=>'<option'+(i===got?' selected':'')+' value="'+i+'">'+i+'개</option>').join('')+'</select>').join('')+'</span>';
 function drawMr(){
   const has=!!mrs.xp,all=gear();
   $('mrid').value=mrs.id||'';$('mridok').innerHTML=mrs.id?'<em class="pill good">저장됨</em>':'';
@@ -1362,10 +1381,10 @@ function drawMr(){
   const skipBtn=u=>'<button type="button" data-have="'+esc(u)+'" title="이미 갖고 있음: 0플로 계산">있음</button> <button type="button" data-skip="'+esc(u)+'" title="안 할 것: 계산에서 뺌">빼기</button>';
   while(marks.length&&acc>=rankNeed(marks[0]))marks.shift();
   table('mrplan',['살 것','종류','플','숙련도','어떻게 사나','판매량','여기까지','빼기'],mrlist.map(x=>{acc+=x.left;const hit=[];while(marks.length&&acc>=rankNeed(marks[0]))hit.push(marks.shift());
-    return tr([mrPic(x)+mrName(x),x.c,'<b>'+x.p+'</b>','+'+won(x.left),'<span class="how">'+esc(x.how)+'</span>',vol(x.v),hit.length?'<em class="pill good">'+hit.map(rankName).join(', ')+' 달성</em>':won(acc),skipBtn(x.u)],hit.length?'ok':'');}));
+    return tr([mrPic(x)+mrName(x),x.c,'<b>'+x.p+'</b>','+'+won(x.left),mrHow(x),vol(x.v),hit.length?'<em class="pill good">'+hit.map(rankName).join(', ')+' 달성</em>':won(acc),skipBtn(x.u)],hit.length?'ok':'');}));
   $('mrplan').hidden=$('mrcopy').hidden=!mrlist.length;
   const inPlan=new Set(mrlist.map(x=>x.u)),rest=can.filter(x=>!inPlan.has(x.u));
-  table('mrrest',['이름','종류','플','숙련도','어떻게 사나','판매량','빼기'],rest.slice(0,mrlimit).map(x=>tr([mrPic(x)+mrName(x),x.c,'<b>'+x.p+'</b>','+'+won(x.left),'<span class="how">'+esc(x.how)+'</span>',vol(x.v),skipBtn(x.u)])));
+  table('mrrest',['이름','종류','플','숙련도','어떻게 사나','판매량','빼기'],rest.slice(0,mrlimit).map(x=>tr([mrPic(x)+mrName(x),x.c,'<b>'+x.p+'</b>','+'+won(x.left),mrHow(x),vol(x.v),skipBtn(x.u)])));
   // 0플로 채우는 것: 그림 카드
   const chip=(t,c)=>'<em class="pill '+c+'">'+t+'</em>';
   const card=(g,own,on)=>{const [img,ease,lines,mats,cr,en]=info(g),forma=g.mx===40?Math.ceil((40-Math.max(30,g.r))/2):0;
@@ -1387,6 +1406,7 @@ function drawMr(){
   if(has&&!DATA.mr)$('mrsum').insertAdjacentHTML('beforeend','<div class="sub">지금은 프라임만 나옵니다. 다음 시세 갱신 뒤에 프리즈마·반달·신디케이트 무기도 나옵니다.</div>');
 }
 seg('mrmode');
+$('t-mr').addEventListener('change',e=>{const u=e.target.dataset?.built;if(!u)return;(mrs.built??={})[u]=+e.target.value;saveMr();later(drawMr);});
 $('mrauto').onclick=()=>{mrs.hand2=false;mrs.free={};saveMr();drawMr();};
 const mrPaint=()=>{for(const b of $('mrmode').nextElementSibling.children)b.classList.toggle('on',b.dataset.v===$('mrmode').value);};
 $('mrid').oninput=e=>{let t=e.target.value;try{t=decodeURIComponent(t);}catch(x){}const m=t.match(/"user_id"\s*:\s*"([0-9a-f]{24})"/i)||t.match(/(?<![0-9a-f])[0-9a-f]{24}(?![0-9a-f])/i);
