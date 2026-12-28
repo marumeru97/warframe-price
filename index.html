@@ -127,6 +127,7 @@ a.btn{display:inline-block;background:#1d202b;border:1px solid var(--line);borde
 .gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:10px}.gl .empty{grid-column:1/-1}#t-mr h3{font-size:15px;margin:16px 0 8px;color:var(--ac)}
 .gc{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;background:#0f1117cc;border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13px}.gc.on{border-color:#3ecf8e88}
 .gc img{width:92px;height:92px;object-fit:contain;background:#ffffff0a;border-radius:10px}.gn{font-size:16px;font-weight:700;margin-bottom:4px}.gc p{margin:8px 0 0}.gc p b{color:var(--ac)}.gc ul{margin:2px 0 0;padding-left:18px}.gb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.gb button{padding:4px 11px;font-size:13px}.gb a{color:var(--sub);font-size:12px}
+#zoom{position:fixed;z-index:200;border:2px solid var(--ac);border-radius:14px;background:#0f1117;box-shadow:0 18px 60px #000c;pointer-events:none}td img[src^="data:"]{cursor:zoom-in}
 .mp{width:34px;height:34px;object-fit:contain;vertical-align:middle;margin-right:8px}
 @media(max-width:620px){.gc{grid-template-columns:60px minmax(0,1fr);gap:10px}.gc img{width:60px;height:60px}}
 @media(min-width:900px){#t-mr section{overflow-x:clip}}
@@ -321,7 +322,9 @@ async function findGrid(img,names,kor,x0=0,x1=img.width){
   for(const a of cand.filter(c=>c.two))for(const b of L){const h=a.two;if(b.y0>a.y0+h*1.6&&b.y0-a.y1<h*0.8&&b.y0>a.y1-h*0.5&&Math.abs(a.x0+a.x1-b.x0-b.x1)/2<h*1.5)cand.push({t:a.t+b.t,x0:Math.min(a.x0,b.x0),y0:a.y0,x1:Math.max(a.x1,b.x1),y1:b.y1});}
   for(const c of cand){const r=rank2(names,jamo(c.t));if(r.n&&r.a>=0.8)hits.push({...c,score:r.a,cx:(c.x0+c.x1)/2});}
   };
-  await pass(k);if(hits.length<12)await pass(W*k>1700?k*0.78:k*1.3);
+  // 성유물 보상·주조소처럼 가진 물건 목록이 아닌 화면은 읽지 않는다
+  const other=()=>/성유물|주조소|보이드균열|선택하세요균열/.test(L.map(l=>l.t.replace(/\s/g,'')).join(' '));
+  await pass(k);if(other())return null;if(hits.length<12)await pass(W*k>1700?k*0.78:k*1.3);
   hits.sort((a,b)=>b.score-a.score||(b.y1-b.y0)-(a.y1-a.y0));
   hits=hits.filter((c,i)=>!hits.slice(0,i).some(q=>Math.abs(q.cx-c.cx)<(c.y1-c.y0)*2&&Math.abs(q.y1-c.y1)<(c.y1-c.y0)*1.5));
   if(hits.length<2)return null;
@@ -410,10 +413,10 @@ function readCount(img,x,y,w,h,T,hs,from){
   const ring=m.parts.find(b=>b.x0<H*0.8&&b.y1-b.y0>H*1.05&&b.x1-b.x0>H*1.05&&b.x1-b.x0<H*1.6&&round(b));if(ring)from=ring.x1/k+0.5;
   const c=m.parts.filter(b=>b.x0>=from*k&&b.y1-b.y0>H*0.78&&b.y1-b.y0<H*1.25&&b.x1-b.x0<H*0.95&&b.x1-b.x0>H*0.12);
   // 숫자 자리에 뭔가 있는데 숫자 크기가 아니면 '없음'이라고 단정하지 않는다
-  if(!c.length)return {n:null,ok:!ring&&!m.parts.some(b=>b.x0>=from*k&&b.x0<from*k+H&&b.y1-b.y0>H*0.6&&b.y1-b.y0<H*1.25)};
+  if(!c.length)return {ring:!!ring,n:null,ok:!ring&&!m.parts.some(b=>b.x0>=from*k&&b.x0<from*k+H&&b.y1-b.y0>H*0.6&&b.y1-b.y0<H*1.25)};
   // 첫 숫자와 높이가 나란하고 바로 옆에 붙은 것만 이어 붙인다
   let s='',ok=true,prev=null;for(const b of c){if(prev&&(b.x0-prev.x1>H*0.45||Math.abs(b.y1-prev.y1)>H*0.15||Math.abs(b.y0-prev.y0)>H*0.15))break;const r=digitOf(m,b);if(r.s<0.55){if(!prev)continue;break;}s+=r.d;if(r.s<0.72||r.gap<0.03)ok=false;prev=b;}
-  return s&&+s>0?{n:+s,ok}:{n:null,ok:false};
+  return s&&+s>0?{ring:!!ring,n:+s,ok}:{ring:!!ring,n:null,ok:false};
 }
 // 카드 너비를 화면에서 잰다: 이름 옆 어두운 바탕이 끝나는 곳 (창 크기에 따라 칸 간격과 카드 크기의 비율이 달라짐)
 function cardWidth(img,g,ratio){
@@ -484,35 +487,51 @@ async function gridCells(img,names,geo){
     if(countNear(img,left,bottom-20*s,size,23*s,T,70)<20*s*s)continue;   // 글자가 없는 빈 칸
     todo.push({c,r,left,top,bottom,at:todo.length});
   }
-  for(const rr of [...new Set(todo.map(q=>q.r))].sort((a,b)=>a-b)){const q=todo.filter(o=>o.r===rr),edge=(a,b)=>{const L=[[],[]];for(const o of q){const y=o.top+a*s,h=(b-a)*s;for(const [k,xi,xo] of [[0,o.left+1.5*s,o.left-5*s],[1,o.left+size-5*s,o.left+size+2*s]]){const m=x=>{const d=rgb(img,x,y,3*s,h).d.data;let v=0;for(let i=0;i<d.length;i+=4)v+=d[i]+d[i+1]+d[i+2];return v/(d.length/4);};L[k].push(m(xo)-m(xi));}}return L.map(median);};
-    // 아래쪽은 카드 옆선이 보이는데 위쪽은 안 보이면 위가 잘린 줄
+  // 위가 잘릴 수 있는 것은 화면에 보이는 맨 윗줄뿐이다(그 아래 줄은 윗줄이 보인다는 것 자체가 온전하다는 뜻)
+  const cut=[],most=Math.max(0,...[...new Set(todo.map(q=>q.r))].map(r=>todo.filter(o=>o.r===r).length));
+  for(const rr of [...new Set(todo.map(q=>q.r))].sort((a,b)=>a-b)){const q=todo.filter(o=>o.r===rr),lum=(x,y,w,h)=>{const d=rgb(img,x,y,w,h).d.data;let v=0;for(let i=0;i<d.length;i+=4)v+=d[i]+d[i+1]+d[i+2];return v/(d.length/4);};
+    const edge=(a,b)=>[[1.5,-5],[-5,2]].map(([i,o],k)=>median(q.map(c=>{const x=k?c.left+size:c.left,y=c.top+a*s,h=(b-a)*s;return lum(x+o*s,y,3*s,h)-lum(x+i*s,y,3*s,h);})));
     const up=edge(2,14),low=edge(size/s*0.72,size/s*0.95),k=low[0]>low[1]?0:1;
-    if(low[k]<=8)continue;if(Math.max(...up)>=Math.max(2,low[k]*0.16))break;
-    for(let n=todo.length-1;n>=0;n--)if(todo[n].r===rr)todo.splice(n,1);}
+    if(q.length<most*0.6||(low[k]<=8&&q.length<most))continue;                                   // 제목·검색칸 같은 다른 글자
+    // 목록 윗변이 카드 중간을 지나면 그 높이에서 카드가 갑자기 밝아진다
+    let step=0;if(geo.kind==='p')for(let y=5;y<=45;y+=2)step=Math.max(step,Math.min(...[.03,.35,.66].map(f=>median(q.map(c=>{const yy=Math.round(c.top+y*s),h=Math.max(2,Math.round(3*s)),x=c.left+size*f;return lum(x,yy,size*.31,h)-lum(x,yy-h,size*.31,h);})))));
+    if(window.DBG)console.log('윗줄',step.toFixed(0),up.map(v=>v.toFixed(0)).join(),low[k].toFixed(0));
+    if(step>=22||Math.max(...up)<Math.max(2,low[k]*0.16))for(let n=todo.length-1;n>=0;n--)if(todo[n].r===rr)cut.push(...todo.splice(n,1));
+    break;}
   await Promise.all(kors.map(async w=>{await w.setParameters({tessedit_pageseg_mode:'6'});
     for(let q;q=todo.shift();){const {c,r,left,top,bottom,at}=q;
       let n=await readName(img,left-4*s,bottom-geo.nameH*s,size+8*s,(geo.nameH+5)*s,s,T,names,w,geo.small&&(geo.small+5)*s);
       if(geo.kind==='p'&&(!n||!n.ok)){ // 한 번 더: 글자 상자를 조금 다르게 잘라 읽는다
         const m=await readName(img,left+1*s,bottom-(geo.nameH+4)*s,size-2*s,(geo.nameH+8)*s,s,T,names,w,(geo.small+2)*s);
-        if(m&&(!n||(m.ok&&(m.score>=n.score||m.x===n.x))||(!n.ok&&m.score>n.score+0.05)))n=m;}
+        const better=m=>m&&(!n||(m.ok&&(m.score>=n.score||m.x===n.x))||(!n.ok&&m.score>n.score+0.05));if(better(m))n=m;
+        if(!n||!n.ok){const m4=await readName(img,left-4*s,bottom-(geo.nameH+16)*s,size+8*s,(geo.nameH+21)*s,s,T,names,w);if(better(m4))n=m4;}} // 네 줄짜리 이름
       if(!n||n.score<0.6){miss.push({c,r,left,top,s,T,size});continue;}
       out[at]={...n,c,r,left,top,s,T,size};}}));
   // 카드 목록 밖(오른쪽 설명창 등)의 글자는 버린다: 확실하게 읽힌 열 사이만 인정
   const got=out.filter(Boolean),sure=got.filter(o=>o.score>=0.88).map(o=>o.c),lo=Math.min(X.min,...sure),hi=Math.max(X.max,...sure),rows=new Set(got.filter(o=>o.score>=0.88&&o.c>=lo&&o.c<=hi).map(o=>o.r)),ok=got.filter(o=>o.c>=lo&&o.c<=hi&&rows.has(o.r));
   for(const o of ok){lastGrid.x0=Math.max(0,Math.min(lastGrid.x0,o.left-g.P*0.4));lastGrid.x1=Math.min(img.width,Math.max(lastGrid.x1,o.left+g.P*1.4));}
   const rs=ok.map(o=>o.r);for(const o of got)if(!ok.includes(o))miss.push(o);
+  // 잘린 줄은 개수를 못 보므로 지금은 넣지 않고, 끝까지 온전히 안 보인 것만 마지막에 이름을 읽어 물어본다
+  ok.cut=geo.kind!=='p'?[]:cut.filter(o=>o.c>=lo&&o.c<=hi).map(o=>{const pad=8*s,cv=document.createElement('canvas');cv.width=Math.ceil(size+2*pad);cv.height=Math.ceil(size+2*pad);cv.getContext('2d').drawImage(img,o.left-pad,o.top-pad,size+2*pad,size+2*pad,0,0,cv.width,cv.height);
+    return {cv,pad,s,T,size,bottom:pad+o.bottom-o.top,nameH:geo.nameH,small:geo.small};});
   ok.miss=miss.filter(o=>o.c>=lo&&o.c<=hi&&o.r>=Math.min(...rs)&&o.r<=Math.max(...rs)); // 맨 아래 잘린 줄은 넘기면 읽히므로 묻지 않는다
   return ok;
 }
 // 카드 그림의 지문: 같은 카드를 다른 장에서 다시 찍었는지 알아본다
-function printOf(img,l,t,z){const c=document.createElement('canvas');c.width=c.height=14;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(img,l+z*.04,t+z*.2,z*.92,z*.78,0,0,14,14);const d=g.getImageData(0,0,14,14).data,v=[];for(let i=0;i<d.length;i+=4)v.push(d[i]+d[i+1]+d[i+2]);const m=v.reduce((a,b)=>a+b,0)/v.length,n=Math.hypot(...v.map(x=>x-m))||1;return v.map(x=>+((x-m)/n).toFixed(3));}
-const alike=(a,b)=>a&&b&&a.reduce((t,x,i)=>t+x*b[i],0)>0.95;
+const PW=40,PH=24;
+function printOf(img,l,t,z){const c=document.createElement('canvas');c.width=PW;c.height=PH;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(img,l+z*.04,t+z*.44,z*.92,z*.54,0,0,PW,PH);const d=g.getImageData(0,0,PW,PH).data,v=[];for(let i=0;i<d.length;i+=4)v.push(d[i]+d[i+1]+d[i+2]);return v;}
+// 몇 픽셀 밀려 찍힌 것도 같은 카드로 본다: 조금씩 옮겨 가며 가장 잘 맞는 자리의 닮은 정도
+function likeness(a,b){if(a?.length!==PW*PH||b?.length!==PW*PH)return 0;let best=0;
+  for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){let n=0,A=0,B=0,AA=0,BB=0,AB=0;for(let y=3;y<PH-3;y++)for(let x=3;x<PW-3;x++){const p=a[y*PW+x],q=b[(y+dy)*PW+x+dx];n++;A+=p;B+=q;AA+=p*p;BB+=q*q;AB+=p*q;}
+    const v=(AB-A*B/n)/(Math.sqrt((AA-A*A/n)*(BB-B*B/n))||1);if(v>best)best=v;}
+  return best;}
+const alike=(a,b)=>likeness(a,b)>0.93;
 // 맨 윗줄에서 개수를 절반 넘게 못 읽었으면 위가 잘린 줄이다 → 묻지 않고 건너뛴다 (온전히 보일 때 읽힘)
 function dropCut(out){
   const y=Math.min(...out.map(o=>o.y)),top=out.filter(o=>o.y-y<40),bad=top.filter(o=>!o.qok);
   return bad.length>=2&&bad.length*2>=top.filter(o=>o.tag).length?out.filter(o=>!bad.includes(o)):out;
 }
-const thumbOf=(img,l,t,z)=>{const th=document.createElement('canvas');th.width=th.height=180;th.getContext('2d').drawImage(img,l,t,z,z,0,0,180,180);return th.toDataURL('image/jpeg',0.8);};
+const thumbOf=(img,l,t,z)=>{const th=document.createElement('canvas');th.width=th.height=260;const g=th.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(img,l,t,z,z,0,0,260,260);return th.toDataURL('image/jpeg',0.8);};
 async function scanImage(img){
   const {dig}=await getWorkers(),names=DATA.items.map(i=>({x:i,j:jamo(i.name)}));
   const cells=await gridCells(img,names,{kind:'p',unit:138,size:123,base:119,need:123,nameH:53,small:37});if(!cells)return [];
@@ -521,10 +540,12 @@ async function scanImage(img){
   for(const c of [...cells,...cells.miss||[]]){const {left,top,s,T}=c;
     // 왼쪽 위 표시(체크·x)가 있으면 그 옆 숫자가 보유 수량
     const tag=countNear(img,left+2*s,top+2*s,21*s,21*s,T,80)>18*s*s;let q={n:1,ok:true};
-    if(tag){q=readCount(img,left+3*s,top+1*s,50*s,20*s,T,11.5*s,17*s);if(q.n===null&&q.ok)q={n:1,ok:true};else if(q.n===null)q={n:1,ok:false};}
+    if(tag){q=readCount(img,left+3*s,top+1*s,50*s,20*s,T,11.5*s,17*s);
+      // 2개 이상이면 둥근 체크가 반드시 있다. 체크도 숫자도 없거나 세로획(1)뿐이면 모루 같은 다른 표시라서 1개다
+      if(!q.ring){if(q.n===null||/^1+$/.test(q.n))q={n:1,ok:true};else if(/^1/.test(q.n))q.ok=false;}if(q.n===null&&q.ok)q={n:1,ok:true};else if(q.n===null)q={n:1,ok:false};}
     const print=printOf(img,left,top,c.size);if((cells.miss||[]).includes(c)){un.push({name:'',qty:q.n,score:0,unread:true,print,thumb:thumbOf(img,left,top,c.size)});continue;}
     out.push({print,name:c.x.name,qty:q.n,tag,score:c.score,nok:c.ok,qok:q.ok,sure:c.ok&&q.ok,thumb:thumbOf(img,left,top,c.size),x:left,y:top});}
-  const res=out.length?dropCut(out):out;res.unread=un;return res;
+  const res=out.length?dropCut(out):out;res.unread=un;res.cut=cells.cut||[];return res;
 }
 // 아케인은 이름 바로 밑에 다이아 줄이 있어 이름 상자에 같이 묶이기 쉽다 → 다이아 줄의 높이로 세로 위치를 다시 맞춘다
 function alignDia(img,g,s){
@@ -588,8 +609,20 @@ function beep(){
 }
 const progress=()=>`자동으로 넣음 ${added.size}개 · 직접 확인할 것 ${found.length}개`+(pending?` · 읽는 중 ${pending}장`:'');
 // 확실한 것은 바로 내 목록에, 애매한 것만 확인 표에 남긴다
-let prints=[];
+let prints=[],cuts=[];
+// 스캔이 끝난 뒤: 잘린 채로만 보인 카드를 읽어 확인표에 올린다
+async function readCuts(){
+  const left=cuts;cuts=[];if(!left.length)return;
+  const {kor}=await getWorkers(),names=DATA.items.map(i=>({x:i,j:jamo(i.name)}));await kor.setParameters({tessedit_pageseg_mode:'6'});
+  for(const c of left){const {cv,pad,s,T,size}=c;
+    // 한 번만 빠르게 읽어 이미 들어간 것이면 넘어간다
+    const q=rank2(names,jamo((await kor.recognize(colorMap(cv,pad-4*s,c.bottom-c.nameH*s,size+8*s,(c.nameH+5)*s,2.4/s,T,110))).data.text.replace(/[^가-힣A-Za-z0-9&]/g,'')));if(q.n&&q.a>=0.85&&added.has(q.n.x.name))continue;
+    const n=await readName(cv,pad-4*s,c.bottom-c.nameH*s,size+8*s,(c.nameH+5)*s,s,T,names,kor,(c.small+5)*s);
+    if(!n||n.score<0.8||added.has(n.x.name))continue;merge([{name:n.x.name,qty:own[n.x.name]||1,score:n.score,nok:n.ok,qok:false,sure:false,thumb:thumbOf(cv,pad,pad,size)}]);}
+  showFound();
+}
 function take(r){
+  for(const c of r.cut||[])cuts.push(c);
   for(const f of r)if(f.score>=0.8&&f.sure)prints.push(f.print);
   // 못 읽은 카드도 그림으로 보여 준다
   for(const f of r.unread||[])if(!found.some(o=>o.unread&&alike(o.print,f.print)))found.push(f);
@@ -603,6 +636,7 @@ function take(r){
 function stopScan(){
   if(!stream)return;stream.getTracks().forEach(t=>t.stop());stream=null;grab=null;
   $('scan').textContent='▶ 화면 스캔 시작';$('mscan').textContent='▶ 모드 화면 스캔 시작';$('ascan').textContent='▶ 아케인 화면 스캔 시작';$('tools').hidden=$('sig').hidden=true;if(pip)pip.close();
+  if(!pending&&cuts.length){pending++;queue=queue.then(readCuts).catch(()=>{}).finally(()=>{pending--;report();});}
   report();
 }
 // 끝난 뒤 결과: 하나도 못 읽었으면 왜 그런지 알려 준다
@@ -628,7 +662,7 @@ async function startScan(mode){
   try{stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});}
   catch(e){note('화면 공유를 시작하지 못했습니다. 다시 눌러 워프레임 창을 고르세요.');return;}
   const mine=stream,v=document.createElement('video');v.muted=true;v.srcObject=mine;
-  mine.getVideoTracks()[0].onended=stopScan;btn.textContent='■ 스캔 끝내기';added=new Set();prints=[];if(scanMode==='part')found=found.filter(o=>!o.unread);shots=0;empty=0;seen=0;lastGrid=null;
+  mine.getVideoTracks()[0].onended=stopScan;btn.textContent='■ 스캔 끝내기';added=new Set();prints=[];cuts=[];if(scanMode==='part')found=found.filter(o=>!o.unread);shots=0;empty=0;seen=0;lastGrid=null;
   const s=document.createElement('canvas');s.width=64;s.height=36;
   const sg=s.getContext('2d',{willReadFrequently:true});
   const diff=(a,b)=>{if(!a||!b)return 999;let d=0;for(let i=0;i<a.length;i+=4)d+=Math.abs(a[i]-b[i]);return d/(a.length/4);};
@@ -642,7 +676,7 @@ async function startScan(mode){
       const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
       done=look();since=Date.now();shots++;pending++;beep();signal(`📸 ${shots}장 찍음 — 넘기세요`,'#1f7a3a');
       const mode=scanMode;queue=queue.then(async()=>{const r=mode==='arc'?await scanArcanes(c):mode==='mod'?await scanMods(c):await scanImage(c);if(!r.length){empty++;dark=isDark(c);}else seen+=r.length;(mode==='arc'?arcTake:mode==='mod'?modTake:take)(r);}).catch(e=>note('읽기 실패: '+e.message))
-        .finally(()=>{pending--;stream?note(prog()+(pending&&mode!=='part'?` · 읽는 중 ${pending}장`:'')):report();});
+        .finally(async()=>{if(!stream&&pending===1&&cuts.length)await readCuts().catch(()=>{});pending--;stream?note(prog()+(pending&&mode!=='part'?` · 읽는 중 ${pending}장`:'')):report();});
     };
     $('tools').hidden=false;signal('✅ 준비 완료 — 목록을 넘기세요','#1f7a3a');
     while(stream===mine){
@@ -1013,8 +1047,8 @@ async function scanMods(img){
     }
     // 개수가 적힌 카드는 겹쳐 놓인 것이라 랭크가 없다
     if(qty>1)rank=0;
-    const thumb=document.createElement('canvas');thumb.width=120;thumb.height=70;
-    thumb.getContext('2d').drawImage(img,c.cx-130*s,c.cy-62*s,260*s,150*s,0,0,120,70);
+    const thumb=document.createElement('canvas');thumb.width=300;thumb.height=173;
+    thumb.getContext('2d').drawImage(img,c.cx-130*s,c.cy-62*s,260*s,150*s,0,0,300,173);
     res.push({name:c.name,score:c.score,qty,tag:white>25*s*s,rank,nok:c.score>=0.93,qok:qsure,sure:qsure&&c.score>=0.93,thumb:thumb.toDataURL('image/jpeg',0.8),x:c.cx,y:c.cy,s});
   }
   return res.sort((a,b)=>Math.abs(a.y-b.y)<60*s?a.x-b.x:a.y-b.y);
@@ -1404,6 +1438,16 @@ function drawMr(){
   table('mrskip',['이름','종류','되돌리기'],all.filter(g=>mrs.skip[g.u]).map(g=>tr([esc(g.n),g.c,'<button type="button" data-skip="'+esc(g.u)+'">되돌리기</button>'])));
   const at=load('wf_own_at');$('mrscan').textContent=at?'프라임 부품 마지막 스캔·수정: '+new Date(at).toLocaleString('ko-KR'):'프라임 부품은 화면 스캔 기록으로 계산합니다. 스캔이 놓친 부품은 없는 것으로 나오니, 사기 전에 게임에서 확인하세요.';
   if(has&&!DATA.mr)$('mrsum').insertAdjacentHTML('beforeend','<div class="sub">지금은 프라임만 나옵니다. 다음 시세 갱신 뒤에 프리즈마·반달·신디케이트 무기도 나옵니다.</div>');
+}
+// 찍힌 카드 그림: 커서를 대거나(폰은 누르면) 크게 보여 준다
+{
+  const z=document.createElement('img');z.id='zoom';z.alt='';z.hidden=true;document.body.append(z);
+  const hide=()=>{z.hidden=true;},on=t=>t?.tagName==='IMG'&&t.id!=='zoom'&&t.closest('table')&&t.src.startsWith('data:');
+  const open=t=>{z.src=t.src;z.hidden=false;const b=t.getBoundingClientRect(),w=Math.min(420,innerWidth-24),h=w*(t.naturalHeight/t.naturalWidth||1),right=b.right+12+w<innerWidth;
+    z.style.width=w+'px';z.style.left=(right?b.right+12:Math.max(12,Math.min(innerWidth-w-12,b.left)))+'px';z.style.top=Math.max(12,Math.min(innerHeight-h-12,right?b.top+b.height/2-h/2:b.bottom+12))+'px';};
+  document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')on(e.target)?open(e.target):hide();});
+  document.addEventListener('click',e=>{if(on(e.target)&&z.hidden)open(e.target);else if(!on(e.target))hide();});
+  addEventListener('scroll',hide,true);addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
 }
 seg('mrmode');
 $('t-mr').addEventListener('change',e=>{const u=e.target.dataset?.built;if(!u)return;(mrs.built??={})[u]=+e.target.value;saveMr();later(drawMr);});
